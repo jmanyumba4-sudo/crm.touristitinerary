@@ -1,0 +1,272 @@
+import type { Destination, ItineraryDay, SuggestedDayTemplate } from '../types';
+
+function addDaysToIso(startIso: string, offset: number): string {
+  if (!startIso || !/^\d{4}-\d{2}-\d{2}$/.test(startIso)) return `Day ${offset + 1}`;
+  const dt = new Date(`${startIso}T00:00:00Z`);
+  if (Number.isNaN(dt.getTime())) return `Day ${offset + 1}`;
+  dt.setUTCDate(dt.getUTCDate() + offset);
+  return dt.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+function parseJsonArray<T>(rawJson: string): T[] {
+  try {
+    const parsed = JSON.parse(rawJson);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function uniqueStrings(items: string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of items) {
+    const clean = item.trim();
+    if (!clean) continue;
+    const key = clean.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      out.push(clean);
+    }
+  }
+  return out;
+}
+
+function formatSightseeingBlock(
+  title: string,
+  summary: string,
+  spots: string[],
+  extraAdvisory?: string
+): { description: string; activities: string[]; seasonalNote: string } {
+  const cleanSpots = uniqueStrings(spots);
+  const sightseeingSentence =
+    cleanSpots.length > 0
+      ? `Sightseeing Points Covered: ${cleanSpots.join(', ')}.`
+      : '';
+
+  const baseDesc = summary.trim() || `${title} sightseeing tour.`;
+  const description = sightseeingSentence
+    ? `${baseDesc}${baseDesc.endsWith('.') ? '' : '.'} ${sightseeingSentence}`
+    : baseDesc;
+
+  return {
+    description,
+    activities: cleanSpots,
+    seasonalNote: extraAdvisory || '',
+  };
+}
+
+export function generateDraftItinerary(params: {
+  days: number;
+  startDate: string;
+  pickupLocation: string;
+  dropLocation: string;
+  selectedDestinations: Destination[];
+}): ItineraryDay[] {
+  const totalDays = Math.max(1, Math.min(30, params.days || 1));
+  const dests = params.selectedDestinations;
+  const pickup = params.pickupLocation || 'Arrival Point';
+  const drop = params.dropLocation || 'Departure Point';
+
+  if (totalDays === 1) {
+    const allAttractions = uniqueStrings(
+      dests.flatMap((d) => [d.name, ...parseJsonArray<string>(d.attractions_json)])
+    );
+    const primary = dests[0];
+    const formatted = formatSightseeingBlock(
+      primary ? primary.name : 'Day Excursion',
+      primary
+        ? `Pickup from ${pickup}, explore ${dests.map((d) => d.name).join(', ')}, and drop at ${drop}.`
+        : `Pickup from ${pickup} and sightseeing transfer to ${drop}.`,
+      allAttractions,
+      dests.map((d) => d.seasonal_advisory).filter(Boolean).join(' ')
+    );
+
+    return [
+      {
+        dayNumber: 1,
+        dateLabel: addDaysToIso(params.startDate, 0),
+        title: primary
+          ? `Arrival at ${pickup}, ${primary.name} Sightseeing & Departure`
+          : `Day Excursion (${pickup} to ${drop})`,
+        location: dests.map((d) => d.name).join(', ') || pickup,
+        description: formatted.description,
+        activities: ['Pickup & Transfer', ...formatted.activities, `Drop at ${drop}`],
+        seasonalNote: formatted.seasonalNote || 'Subject to local weather, traffic, and road conditions.',
+      },
+    ];
+  }
+
+  // Build rich sightseeing blocks from ALL selected destinations + their attractions_json
+  interface CandidateBlock {
+    destName: string;
+    title: string;
+    description: string;
+    activities: string[];
+    seasonalNote: string;
+  }
+
+  const candidateBlocks: CandidateBlock[] = [];
+  for (const d of dests) {
+    const templates = parseJsonArray<SuggestedDayTemplate>(d.suggested_itinerary_json);
+    const attractions = parseJsonArray<string>(d.attractions_json);
+
+    if (templates.length > 0) {
+      templates.forEach((tpl, idx) => {
+        const mergedSpots = uniqueStrings([
+          ...(Array.isArray(tpl.activities) ? tpl.activities : []),
+          // Include full attraction list on the primary sightseeing template day (or single-template destinations)
+          ...(idx === templates.length - 1 ? attractions : []),
+        ]);
+        const formatted = formatSightseeingBlock(
+          tpl.dayTitle || `${d.name} Sightseeing`,
+          tpl.summary || d.description,
+          mergedSpots,
+          d.seasonal_advisory
+        );
+        candidateBlocks.push({
+          destName: d.name,
+          title: tpl.dayTitle || `${d.name} Sightseeing`,
+          description: formatted.description,
+          activities: formatted.activities,
+          seasonalNote: formatted.seasonalNote,
+        });
+      });
+    } else {
+      const formatted = formatSightseeingBlock(
+        `${d.name} Sightseeing`,
+        d.description,
+        attractions.length > 0 ? attractions : [d.name],
+        d.seasonal_advisory
+      );
+      candidateBlocks.push({
+        destName: d.name,
+        title: `${d.name} Full-Day Sightseeing`,
+        description: formatted.description,
+        activities: formatted.activities,
+        seasonalNote: formatted.seasonalNote,
+      });
+    }
+  }
+
+  const firstDest = dests[0];
+  const lastDest = dests[dests.length - 1] || firstDest;
+  const firstAttractions = firstDest ? parseJsonArray<string>(firstDest.attractions_json).slice(0, 2) : [];
+
+  const result: ItineraryDay[] = [];
+
+  // Day 1: Arrival & transfer to first destination
+  const arrivalHighlights = uniqueStrings([
+    `Pickup from ${pickup}`,
+    `Scenic transfer to ${firstDest?.name || 'Hotel'}`,
+    'Hotel Check-in',
+    ...firstAttractions,
+  ]);
+  result.push({
+    dayNumber: 1,
+    dateLabel: addDaysToIso(params.startDate, 0),
+    title: firstDest ? `Arrival at ${pickup} & Transfer to ${firstDest.name}` : `Arrival at ${pickup}`,
+    location: firstDest ? firstDest.name : pickup,
+    description: firstDest
+      ? `Meet and greet upon arrival at ${pickup}. Scenic drive to ${firstDest.name} and check-in at your hotel. Evening leisure${firstAttractions.length > 0 ? ` (time permitting, explore ${firstAttractions.join(', ')})` : ''}.`
+      : `Meet upon arrival at ${pickup} and transfer to hotel.`,
+    activities: arrivalHighlights,
+    seasonalNote: firstDest?.seasonal_advisory || '',
+  });
+
+  // Middle Days (Day 2 to Day N-1): Distribute candidateBlocks without dropping extra selected destinations!
+  const middleCount = totalDays - 2;
+  if (middleCount > 0) {
+    // Filter out pure "Arrival..." template if Day 1 already covers arrival at firstDest
+    const sightseeingPool = candidateBlocks.filter((b, idx) => {
+      const lower = b.title.toLowerCase();
+      if (idx === 0 && (lower.startsWith('arrival') || lower.includes('arrival &'))) {
+        return candidateBlocks.length <= middleCount;
+      }
+      return true;
+    });
+    const pool = sightseeingPool.length > 0 ? sightseeingPool : candidateBlocks;
+
+    for (let i = 0; i < middleCount; i++) {
+      const dayNum = i + 2;
+      if (pool.length === 0) {
+        result.push({
+          dayNumber: dayNum,
+          dateLabel: addDaysToIso(params.startDate, dayNum - 1),
+          title: 'Sightseeing & Local Exploration',
+          location: firstDest?.name || 'Destination',
+          description: 'Full-day local sightseeing as per customized schedule.',
+          activities: ['Morning sightseeing', 'Afternoon exploration'],
+          seasonalNote: 'Subject to local weather and operational conditions.',
+        });
+        continue;
+      }
+
+      // If more sightseeing blocks than middle days, merge leftover blocks into the last middle day(s)
+      if (i < pool.length && !(i === middleCount - 1 && pool.length > middleCount)) {
+        const block = pool[i];
+        result.push({
+          dayNumber: dayNum,
+          dateLabel: addDaysToIso(params.startDate, dayNum - 1),
+          title: block.title,
+          location: block.destName,
+          description: block.description,
+          activities: [...block.activities],
+          seasonalNote: block.seasonalNote,
+        });
+      } else if (i === middleCount - 1 && pool.length > middleCount) {
+        const remaining = pool.slice(i);
+        const combinedTitles = uniqueStrings(remaining.map((r) => r.destName)).join(', ');
+        const combinedActivities = uniqueStrings(remaining.flatMap((r) => r.activities));
+        const combinedDesc = remaining.map((r) => `${r.title}: ${r.description}`).join(' ');
+        const combinedNotes = uniqueStrings(remaining.map((r) => r.seasonalNote)).join(' ');
+        result.push({
+          dayNumber: dayNum,
+          dateLabel: addDaysToIso(params.startDate, dayNum - 1),
+          title: `${combinedTitles} Sightseeing Circuit`,
+          location: combinedTitles,
+          description: combinedDesc,
+          activities: combinedActivities,
+          seasonalNote: combinedNotes,
+        });
+      } else {
+        // More days than blocks: add a relaxed leisure/excursion day for the active hub
+        const hub = dests[i % dests.length] || firstDest;
+        const hubSpots = hub ? parseJsonArray<string>(hub.attractions_json) : [];
+        const formatted = formatSightseeingBlock(
+          `${hub?.name || 'Local'} Exploration & Leisure`,
+          `Leisure morning and optional sightseeing around ${hub?.name || 'local viewpoints'}, local markets, and cafes.`,
+          hubSpots,
+          hub?.seasonal_advisory
+        );
+        result.push({
+          dayNumber: dayNum,
+          dateLabel: addDaysToIso(params.startDate, dayNum - 1),
+          title: `${hub?.name || 'Local'} Sightseeing & Leisure`,
+          location: hub?.name || 'Destination',
+          description: formatted.description,
+          activities: formatted.activities,
+          seasonalNote: formatted.seasonalNote,
+        });
+      }
+    }
+  }
+
+  // Final Day: Departure
+  result.push({
+    dayNumber: totalDays,
+    dateLabel: addDaysToIso(params.startDate, totalDays - 1),
+    title: lastDest ? `Departure from ${lastDest.name} to ${drop}` : `Departure to ${drop}`,
+    location: drop,
+    description: `After breakfast, check out from your hotel in ${lastDest?.name || 'the hill town'} and transfer smoothly to ${drop} for your onward journey with wonderful memories.`,
+    activities: ['Breakfast & Hotel Check-out', `Private transfer to ${drop}`],
+    seasonalNote: 'Please keep sufficient buffer time for mountain road traffic prior to flight/train departure.',
+  });
+
+  return result;
+}
