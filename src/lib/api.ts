@@ -62,19 +62,33 @@ export async function apiRequest<T>(
     const authToken =
       typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(GAS_TOKEN_KEY) || '' : '';
 
-    const res = await fetch(gasUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({
-        route: path,
-        method,
-        authToken,
-        csrfToken: csrfTokenMemory,
-        payload,
-      }),
-    });
+    let res: Response;
+    try {
+      res = await fetch(gasUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          route: path,
+          method,
+          authToken,
+          csrfToken: csrfTokenMemory,
+          payload,
+        }),
+      });
+    } catch {
+      throw new ApiError(
+        'Cannot connect to Google Apps Script backend. Open Apps Script -> Deploy -> Manage deployments -> Edit -> set "Who has access" to "Anyone" (not "Only myself") and click Deploy.',
+        0
+      );
+    }
 
     const text = await res.text();
+    if (text.trim().startsWith('<') && text.includes('ServiceLogin')) {
+      throw new ApiError(
+        'Google Apps Script requires "Who has access: Anyone". Please update your Apps Script deployment access to Anyone.',
+        401
+      );
+    }
     let data: Record<string, unknown> = {};
     if (text) {
       try {

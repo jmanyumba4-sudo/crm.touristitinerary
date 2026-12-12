@@ -208,12 +208,21 @@ export const LoginPage: React.FC = () => {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-slate-950 via-teal-950 to-slate-900 p-4">
       <div className="w-full max-w-lg mb-3">
-        <Link
-          to="/"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-300 hover:text-white"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" /> Back to Super Travel Website
-        </Link>
+        {typeof window !== 'undefined' && window.location.hostname === 'crm-touristitinerary.vercel.app' ? (
+          <a
+            href="https://touristitinerary.vercel.app/"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-300 hover:text-white"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" /> Back to Super Travel Website
+          </a>
+        ) : (
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-300 hover:text-white"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" /> Back to Super Travel Website
+          </Link>
+        )}
       </div>
 
       <div className="w-full max-w-lg rounded-2xl bg-white p-7 sm:p-8 shadow-2xl border border-slate-200">

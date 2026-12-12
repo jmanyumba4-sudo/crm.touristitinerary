@@ -117,6 +117,9 @@ const PublicLoginRoute: React.FC = () => {
 };
 
 export const App: React.FC = () => {
+  const isDedicatedCrmHost =
+    typeof window !== 'undefined' && window.location.hostname === 'crm-touristitinerary.vercel.app';
+
   return (
     <ToastProvider>
       <AuthProvider>
@@ -124,8 +127,17 @@ export const App: React.FC = () => {
           <BrowserRouter>
             <Suspense fallback={<RouteFallback />}>
               <Routes>
-                {/* Public Website: Super Tourist Place */}
-                <Route path="/" element={<LandingPage />} />
+                {/* Public Website: Super Tourist Place (on dedicated CRM host, open CRM login directly) */}
+                <Route
+                  path="/"
+                  element={
+                    isDedicatedCrmHost ? (
+                      <Navigate to="/supertravelagency/login" replace />
+                    ) : (
+                      <LandingPage />
+                    )
+                  }
+                />
                 <Route path="/destinations/:slug" element={<DestinationGuidePage />} />
                 <Route path="/crm-benefits" element={<CrmBenefitsPage />} />
                 <Route path="/agency-onboarding" element={<AgencyOnboardingPage />} />

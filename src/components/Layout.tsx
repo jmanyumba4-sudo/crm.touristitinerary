@@ -173,12 +173,21 @@ export const Layout: React.FC = () => {
           <Download className="h-3.5 w-3.5" />
           Install Application (PWA)
         </button>
-        <Link
-          to="/"
-          className="block text-center rounded-lg border border-slate-800 py-1.5 text-[11px] font-medium text-slate-400 hover:text-white hover:bg-slate-800"
-        >
-          View Super Travel Website
-        </Link>
+        {typeof window !== 'undefined' && window.location.hostname === 'crm-touristitinerary.vercel.app' ? (
+          <a
+            href="https://touristitinerary.vercel.app/"
+            className="block text-center rounded-lg border border-slate-800 py-1.5 text-[11px] font-medium text-slate-400 hover:text-white hover:bg-slate-800"
+          >
+            View Super Travel Website
+          </a>
+        ) : (
+          <Link
+            to="/"
+            className="block text-center rounded-lg border border-slate-800 py-1.5 text-[11px] font-medium text-slate-400 hover:text-white hover:bg-slate-800"
+          >
+            View Super Travel Website
+          </Link>
+        )}
         <button
           type="button"
           onClick={handleLogout}
