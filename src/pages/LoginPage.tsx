@@ -598,20 +598,40 @@ export const LoginPage: React.FC = () => {
             </div>
 
             {pendingOtp.devOtpPreview && (
-              <div className="rounded-xl bg-amber-50 border border-amber-300 p-3.5 text-xs text-amber-950 space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
+              <div className="rounded-xl bg-amber-50 border border-amber-300 p-3.5 text-xs text-amber-950 space-y-2">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
                   <p className="font-bold">Generated Verification OTPs</p>
                   {pendingOtp.emailSent && (
                     <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
-                      Also sent to Email
+                      Email OTP also sent to inbox
                     </span>
                   )}
                 </div>
                 <p>
                   Email OTP: <strong className="font-mono text-sm">{pendingOtp.devOtpPreview.emailOtp}</strong>
                   {'  '}|{'  '}
-                  Mobile OTP: <strong className="font-mono text-sm">{pendingOtp.devOtpPreview.phoneOtp}</strong>
+                  Mobile OTP (Free Tier):{' '}
+                  <strong className="font-mono text-sm">{pendingOtp.devOtpPreview.phoneOtp}</strong>
                 </p>
+                <p className="text-[11px] text-amber-800">
+                  Note: Free tier sends Email OTP to your Gmail inbox. SMS gateways are paid, so use the Mobile OTP shown above to verify.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (pendingOtp.devOtpPreview) {
+                      if (/^\d{6}$/.test(pendingOtp.devOtpPreview.emailOtp)) {
+                        setEmailOtp(pendingOtp.devOtpPreview.emailOtp);
+                      }
+                      if (/^\d{6}$/.test(pendingOtp.devOtpPreview.phoneOtp)) {
+                        setPhoneOtp(pendingOtp.devOtpPreview.phoneOtp);
+                      }
+                    }
+                  }}
+                  className="inline-flex items-center rounded-lg border border-amber-400 bg-white px-2.5 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100"
+                >
+                  Auto-Fill Shown OTPs
+                </button>
               </div>
             )}
 
