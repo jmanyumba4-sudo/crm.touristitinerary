@@ -93,7 +93,7 @@ const ProtectedRoute: React.FC<{
     );
   }
   if (!user) {
-    return <Navigate to="/supertravelagency/login" replace />;
+    return <Navigate to="/login" replace />;
   }
   if (adminOnly && user.role !== 'admin') {
     return <Navigate to="/supertravelagency" replace />;
@@ -103,10 +103,12 @@ const ProtectedRoute: React.FC<{
 
 const PublicLoginRoute: React.FC = () => {
   const { user, loading } = useAuth();
-  if (loading) {
+  const hasStoredGasToken =
+    typeof sessionStorage !== 'undefined' && Boolean(sessionStorage.getItem('sta_gas_auth_token'));
+  if (loading && hasStoredGasToken) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-900 text-slate-300 text-sm">
-        Loading...
+        Restoring CRM session...
       </div>
     );
   }
@@ -132,7 +134,7 @@ export const App: React.FC = () => {
                   path="/"
                   element={
                     isDedicatedCrmHost ? (
-                      <Navigate to="/supertravelagency/login" replace />
+                      <Navigate to="/login" replace />
                     ) : (
                       <LandingPage />
                     )
@@ -145,10 +147,10 @@ export const App: React.FC = () => {
                 <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
                 <Route path="/terms-and-conditions" element={<TermsConditionsPage />} />
                 <Route path="/contact" element={<ContactPage />} />
-                <Route path="/login" element={<Navigate to="/supertravelagency/login" replace />} />
+                <Route path="/login" element={<PublicLoginRoute />} />
 
-                {/* Super Travel Agency CRM Portal (Agency & Staff only — Super Admin is isolated in superadmin/) */}
-                <Route path="/supertravelagency/login" element={<PublicLoginRoute />} />
+                {/* Super Travel Agency CRM Portal (redirect legacy /supertravelagency/login -> /login) */}
+                <Route path="/supertravelagency/login" element={<Navigate to="/login" replace />} />
                 <Route
                   path="/supertravelagency"
                   element={

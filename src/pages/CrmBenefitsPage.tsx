@@ -150,14 +150,14 @@ export const CrmBenefitsPage: React.FC = () => {
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
                 <Link
-                  to="/supertravelagency/login?tab=register"
+                  to="/login?tab=register"
                   className="inline-flex items-center gap-2 rounded-xl bg-teal-500 px-6 py-3 text-sm font-bold text-slate-950 hover:bg-teal-400"
                 >
                   <Building2 className="h-4 w-4" />
                   Start 1-Month Free Trial
                 </Link>
                 <Link
-                  to="/supertravelagency/login"
+                  to="/login"
                   className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 py-3 text-sm font-semibold text-white hover:bg-white/20"
                 >
                   CRM Login

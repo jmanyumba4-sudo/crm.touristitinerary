@@ -1,4 +1,12 @@
-import { apiRequest, ApiError } from './api';
+import { apiRequest, ApiError, getGasApiUrl } from './api';
+
+function trackActivityBg(action: string, details: string) {
+  if (!getGasApiUrl()) return;
+  apiRequest('/api/activity', {
+    method: 'POST',
+    body: JSON.stringify({ action, details }),
+  }).catch(() => {});
+}
 import type { ClientExportRow } from './exportExcel';
 import type {
   AuthUser,
@@ -411,6 +419,7 @@ export async function crmCreateInquiry(
   };
   ws.inquiries.unshift(created);
   await writeWorkspace(ws);
+  trackActivityBg('INQUIRY_CREATED', `${created.inquiry_code} • ${created.destinations_text || 'India'} (${created.nights}N/${created.days}D)`);
   return { inquiry: created };
 }
 
@@ -464,6 +473,7 @@ export async function crmDeleteInquiry(user: AuthUser, id: string): Promise<void
   const ws = await readWorkspace(user);
   ws.inquiries = ws.inquiries.filter((i) => i.id !== id);
   await writeWorkspace(ws);
+  trackActivityBg('INQUIRY_DELETED', `Deleted inquiry ${id.slice(0, 8)}`);
 }
 
 export async function crmExportInquiries(
@@ -481,6 +491,7 @@ export async function crmExportInquiries(
   }
   const ws = await readWorkspace(user);
   const list = (await crmListInquiries(user, { ...filters, page: 1, limit: 2000 })).inquiries;
+  trackActivityBg('EXCEL_EXPORTED', `Exported ${list.length} client inquiry record(s) to Excel`);
   return {
     records: list.map((i) => {
       const latestQ = ws.quotations.find((q) => q.inquiry_id === i.id);
@@ -571,6 +582,7 @@ export async function crmDeleteHotel(user: AuthUser, id: string) {
   const ws = await readWorkspace(user);
   ws.hotels = ws.hotels.filter((h) => h.id !== id);
   await writeWorkspace(ws);
+  trackActivityBg('HOTEL_DELETED', `Deleted hotel ${id.slice(0, 8)}`);
 }
 
 // VEHICLES
@@ -638,6 +650,7 @@ export async function crmDeleteVehicle(user: AuthUser, id: string) {
   const ws = await readWorkspace(user);
   ws.vehicles = ws.vehicles.filter((v) => v.id !== id);
   await writeWorkspace(ws);
+  trackActivityBg('VEHICLE_DELETED', `Deleted vehicle ${id.slice(0, 8)}`);
 }
 
 // PRICING RULES
@@ -685,6 +698,7 @@ export async function crmDeletePricingRule(user: AuthUser, id: string) {
   const ws = await readWorkspace(user);
   ws.pricingRules = ws.pricingRules.filter((r) => r.id !== id);
   await writeWorkspace(ws);
+  trackActivityBg('PRICING_RULE_DELETED', `Deleted pricing rule ${id.slice(0, 8)}`);
 }
 
 // QUOTATIONS
@@ -819,6 +833,10 @@ export async function crmSaveQuotation(
   }
 
   await writeWorkspace(ws);
+  trackActivityBg(
+    editingId ? 'QUOTATION_UPDATED' : 'QUOTATION_CREATED',
+    `${row.quotation_code} • ${row.destinations_text || 'India'} (${row.nights}N/${row.days}D)`
+  );
   return { quotation: row };
 }
 
@@ -846,6 +864,7 @@ export async function crmUpdateQuotationStatus(
     }
   }
   await writeWorkspace(ws);
+  trackActivityBg('QUOTATION_STATUS', `${ws.quotations[idx].quotation_code} -> ${status}`);
 }
 
 export async function crmDeleteQuotation(user: AuthUser, id: string): Promise<void> {
@@ -856,6 +875,7 @@ export async function crmDeleteQuotation(user: AuthUser, id: string): Promise<vo
   const ws = await readWorkspace(user);
   ws.quotations = ws.quotations.filter((q) => q.id !== id);
   await writeWorkspace(ws);
+  trackActivityBg('QUOTATION_DELETED', `Deleted quotation ${id.slice(0, 8)}`);
 }
 
 // DESTINATIONS (Global Pan-India Catalog + Company Custom Destinations)
@@ -944,4 +964,5 @@ export async function crmDeleteDestination(user: AuthUser, id: string): Promise<
   const ws = await readWorkspace(user);
   ws.customDestinations = (ws.customDestinations || []).filter((d) => d.id !== id);
   await writeWorkspace(ws);
+  trackActivityBg('DESTINATION_DELETED', `Deleted custom destination ${id.slice(0, 8)}`);
 }

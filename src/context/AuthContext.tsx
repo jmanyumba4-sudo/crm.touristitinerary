@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { apiRequest, clearCsrfToken, setCsrfToken } from '../lib/api';
+import { apiRequest, clearCsrfToken, getGasApiUrl, setCsrfToken } from '../lib/api';
 import type { AuthUser } from '../types';
 
 interface AuthContextValue {
@@ -23,9 +23,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const refreshSession = useCallback(async () => {
     setLoading(true);
     try {
+      const isGas = Boolean(getGasApiUrl());
+      const hasGasToken =
+        typeof sessionStorage !== 'undefined' && Boolean(sessionStorage.getItem('sta_gas_auth_token'));
+
+      if (isGas && hasGasToken) {
+        try {
+          const me = await apiRequest<{ user: AuthUser; csrfToken: string }>('/api/auth/me');
+          setNeedsSetup(false);
+          setUser(me.user);
+          setCsrfToken(me.csrfToken);
+          return;
+        } catch {
+          setUser(null);
+          clearCsrfToken();
+        }
+      }
+
       const setupRes = await apiRequest<{ needsSetup: boolean }>('/api/auth/setup-status');
       setNeedsSetup(setupRes.needsSetup);
-      if (setupRes.needsSetup) {
+      if (setupRes.needsSetup || (isGas && !hasGasToken)) {
         setUser(null);
         clearCsrfToken();
         return;

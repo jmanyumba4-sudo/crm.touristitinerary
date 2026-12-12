@@ -101,7 +101,7 @@ export const Layout: React.FC = () => {
 
   const handleLogout = async () => {
     await logout();
-    navigate('/supertravelagency/login');
+    navigate('/login');
   };
 
   const sidebarContent = (

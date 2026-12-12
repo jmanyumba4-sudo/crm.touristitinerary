@@ -29,11 +29,6 @@ interface PendingOtpState {
   email: string;
   phone: string;
   emailSent: boolean;
-  devOtpPreview?: {
-    emailOtp: string;
-    phoneOtp: string;
-    notice: string;
-  };
 }
 
 export const LoginPage: React.FC = () => {
@@ -73,7 +68,6 @@ export const LoginPage: React.FC = () => {
   const [pendingOtp, setPendingOtp] = useState<PendingOtpState | null>(null);
   const [pendingCompanyName, setPendingCompanyName] = useState('');
   const [emailOtp, setEmailOtp] = useState('');
-  const [phoneOtp, setPhoneOtp] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -117,7 +111,7 @@ export const LoginPage: React.FC = () => {
           emailSent: false,
         });
         setMode('verify_otp');
-        setError('Your company registration requires Email & Mobile OTP verification first.');
+        setError('Your company registration requires Email OTP verification first.');
       } else {
         setError(err instanceof Error ? err.message : 'Authentication failed.');
       }
@@ -152,9 +146,8 @@ export const LoginPage: React.FC = () => {
       });
       setPendingOtp(res);
       setEmailOtp('');
-      setPhoneOtp('');
       setMode('verify_otp');
-      showToast('Company details submitted! Verify Email & Mobile OTP next.');
+      showToast('Verification OTP sent to your email inbox!');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Company registration failed.');
     } finally {
@@ -175,7 +168,6 @@ export const LoginPage: React.FC = () => {
           body: JSON.stringify({
             companyId: pendingOtp.companyId,
             emailOtp: emailOtp.trim(),
-            phoneOtp: phoneOtp.trim(),
           }),
         }
       );
@@ -584,84 +576,33 @@ export const LoginPage: React.FC = () => {
           </form>
         )}
 
-        {/* SCREEN 3: OTP Verification */}
+        {/* SCREEN 3: Real Email OTP Verification (No fake/test OTP shown on screen) */}
         {!needsSetup && mode === 'verify_otp' && pendingOtp && (
           <form onSubmit={handleVerifyOtp} className="space-y-4">
             <div className="rounded-xl bg-teal-50 border border-teal-200 p-3.5 text-xs text-teal-900 space-y-1">
               <p className="font-bold flex items-center gap-1.5">
-                <KeyRound className="w-4 h-4" /> Verify Company: {pendingOtp.companyName}
+                <KeyRound className="w-4 h-4" /> Verify Company Email: {pendingOtp.companyName}
               </p>
               <p>
-                Enter the 6-digit OTPs for <strong>{pendingOtp.email}</strong> and{' '}
-                <strong>{pendingOtp.phone}</strong>.
+                A 6-digit verification OTP has been sent to <strong>{pendingOtp.email}</strong>.
+                Please check your Inbox (or Spam/Promotions folder) and enter the OTP below.
               </p>
             </div>
 
-            {pendingOtp.devOtpPreview && (
-              <div className="rounded-xl bg-amber-50 border border-amber-300 p-3.5 text-xs text-amber-950 space-y-2">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <p className="font-bold">Generated Verification OTPs</p>
-                  {pendingOtp.emailSent && (
-                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
-                      Email OTP also sent to inbox
-                    </span>
-                  )}
-                </div>
-                <p>
-                  Email OTP: <strong className="font-mono text-sm">{pendingOtp.devOtpPreview.emailOtp}</strong>
-                  {'  '}|{'  '}
-                  Mobile OTP (Free Tier):{' '}
-                  <strong className="font-mono text-sm">{pendingOtp.devOtpPreview.phoneOtp}</strong>
-                </p>
-                <p className="text-[11px] text-amber-800">
-                  Note: Free tier sends Email OTP to your Gmail inbox. SMS gateways are paid, so use the Mobile OTP shown above to verify.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (pendingOtp.devOtpPreview) {
-                      if (/^\d{6}$/.test(pendingOtp.devOtpPreview.emailOtp)) {
-                        setEmailOtp(pendingOtp.devOtpPreview.emailOtp);
-                      }
-                      if (/^\d{6}$/.test(pendingOtp.devOtpPreview.phoneOtp)) {
-                        setPhoneOtp(pendingOtp.devOtpPreview.phoneOtp);
-                      }
-                    }
-                  }}
-                  className="inline-flex items-center rounded-lg border border-amber-400 bg-white px-2.5 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100"
-                >
-                  Auto-Fill Shown OTPs
-                </button>
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Email OTP (6 digits) *</label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  required
-                  value={emailOtp}
-                  onChange={(e) => setEmailOtp(e.target.value.replace(/\D/g, ''))}
-                  placeholder="123456"
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-center font-mono text-base tracking-widest"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Mobile OTP (6 digits) *</label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  required
-                  value={phoneOtp}
-                  onChange={(e) => setPhoneOtp(e.target.value.replace(/\D/g, ''))}
-                  placeholder="654321"
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-center font-mono text-base tracking-widest"
-                />
-              </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Email OTP (6 digits) *
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                required
+                value={emailOtp}
+                onChange={(e) => setEmailOtp(e.target.value.replace(/\D/g, ''))}
+                placeholder="Enter 6-digit OTP from email"
+                className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-center font-mono text-base tracking-widest"
+              />
             </div>
 
             <button
@@ -670,7 +611,7 @@ export const LoginPage: React.FC = () => {
               className="w-full rounded-xl py-2.5 px-4 text-sm font-semibold text-white shadow-sm disabled:opacity-60"
               style={{ backgroundColor: branding.primary_color || '#0f766e' }}
             >
-              {submitting ? 'Verifying...' : 'Verify OTP & Submit for Approval'}
+              {submitting ? 'Verifying...' : 'Verify Email OTP & Submit for Approval'}
             </button>
 
             <div className="flex items-center justify-between text-xs pt-1">

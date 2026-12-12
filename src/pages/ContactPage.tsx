@@ -326,7 +326,7 @@ export const ContactPage: React.FC = () => {
                 </p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   <Link
-                    to="/supertravelagency/login?tab=register"
+                    to="/login?tab=register"
                     className="rounded-xl bg-teal-700 px-4 py-2 text-xs font-bold text-white hover:bg-teal-800"
                   >
                     Start 1-Month Free Trial &rarr;

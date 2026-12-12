@@ -193,13 +193,13 @@ export const LandingFooter: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <Link to="/supertravelagency/login" className="text-teal-300 font-semibold hover:text-teal-200">
+                <Link to="/login" className="text-teal-300 font-semibold hover:text-teal-200">
                   CRM Login &rarr;
                 </Link>
               </li>
               <li>
                 <Link
-                  to="/supertravelagency/login?tab=register"
+                  to="/login?tab=register"
                   className="text-slate-300 hover:text-teal-400"
                 >
                   Register Travel Business

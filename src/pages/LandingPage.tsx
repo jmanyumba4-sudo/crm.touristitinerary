@@ -112,7 +112,7 @@ export const LandingPage: React.FC = () => {
 
               <div className="mt-8 flex flex-wrap items-center gap-3.5">
                 <Link
-                  to="/supertravelagency/login?tab=register"
+                  to="/login?tab=register"
                   className="inline-flex items-center gap-2 rounded-xl bg-teal-500 px-6 py-3.5 text-sm font-bold text-slate-950 shadow-lg shadow-teal-500/20 transition hover:bg-teal-400"
                 >
                   Start 1-Month Free Trial
@@ -120,7 +120,7 @@ export const LandingPage: React.FC = () => {
                 </Link>
 
                 <Link
-                  to="/supertravelagency/login"
+                  to="/login"
                   className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 py-3.5 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/20"
                 >
                   <Building2 className="h-4 w-4 text-teal-300" />
@@ -458,7 +458,7 @@ export const LandingPage: React.FC = () => {
                   </p>
                   <div className="mt-5 flex flex-wrap gap-3">
                     <Link
-                      to="/supertravelagency/login?tab=register"
+                      to="/login?tab=register"
                       className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-xs font-bold text-white hover:bg-teal-800"
                     >
                       Try Free for 1 Month
@@ -689,7 +689,7 @@ export const LandingPage: React.FC = () => {
                 </li>
               </ul>
               <Link
-                to="/supertravelagency/login?tab=register"
+                to="/login?tab=register"
                 className="mt-7 inline-flex items-center justify-center gap-2 rounded-xl border border-teal-700 bg-teal-50 px-5 py-3 text-xs font-bold text-teal-900 transition hover:bg-teal-100"
               >
                 Start 1-Month Free Trial
@@ -865,7 +865,7 @@ export const LandingPage: React.FC = () => {
 
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <Link
-                to="/supertravelagency/login?tab=register"
+                to="/login?tab=register"
                 className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-xs font-bold text-teal-900 transition hover:bg-teal-50"
               >
                 <CheckCircle2 className="h-4 w-4" />
@@ -878,7 +878,7 @@ export const LandingPage: React.FC = () => {
                 Open Full Onboarding Guide &rarr;
               </Link>
               <Link
-                to="/supertravelagency/login"
+                to="/login"
                 className="inline-flex items-center gap-2 rounded-xl border border-white/25 px-5 py-3 text-xs font-semibold text-white transition hover:bg-white/10"
               >
                 Already Approved? Login Here
@@ -923,7 +923,7 @@ export const LandingPage: React.FC = () => {
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
                 <Link
-                  to="/supertravelagency/login?tab=register"
+                  to="/login?tab=register"
                   className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-4 py-2.5 text-xs font-semibold text-slate-800 hover:bg-slate-100"
                 >
                   Start 1-Month Free Trial
