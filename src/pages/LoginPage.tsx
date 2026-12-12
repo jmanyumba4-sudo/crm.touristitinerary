@@ -21,7 +21,7 @@ import { useAuth } from '../context/AuthContext';
 import { useBranding } from '../context/BrandingContext';
 import { useToast } from '../context/ToastContext';
 
-type AuthMode = 'login' | 'register_company' | 'verify_otp' | 'pending_approval';
+type AuthMode = 'login' | 'register_company' | 'verify_otp' | 'pending_approval' | 'forgot_password';
 
 interface PendingOtpState {
   companyId: string;
@@ -68,6 +68,12 @@ export const LoginPage: React.FC = () => {
   const [pendingOtp, setPendingOtp] = useState<PendingOtpState | null>(null);
   const [pendingCompanyName, setPendingCompanyName] = useState('');
   const [emailOtp, setEmailOtp] = useState('');
+
+  // Forgot Password fields
+  const [forgotStep, setForgotStep] = useState<'request' | 'reset'>('request');
+  const [resetCode, setResetCode] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -196,6 +202,101 @@ export const LoginPage: React.FC = () => {
       showToast('Fresh OTP codes generated.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not resend OTP.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleOpenForgotPassword = () => {
+    setError('');
+    setForgotStep('request');
+    setResetCode('');
+    setNewPassword('');
+    setConfirmNewPassword('');
+    setShowPassword(false);
+    setShowConfirmPassword(false);
+    setMode('forgot_password');
+  };
+
+  const handleForgotPasswordRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const targetEmail = email.trim().toLowerCase();
+    if (!targetEmail) {
+      setError('Please enter your registered email address.');
+      return;
+    }
+    setError('');
+    setSubmitting(true);
+    try {
+      await apiRequest<{ success: boolean; emailSent: boolean }>('/api/auth/forgot-password', {
+        method: 'POST',
+        body: JSON.stringify({ email: targetEmail }),
+      });
+      setEmail(targetEmail);
+      setForgotStep('reset');
+      showToast('6-digit reset code sent to your email.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not send reset code.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleResendResetCode = async () => {
+    const targetEmail = email.trim().toLowerCase();
+    if (!targetEmail) return;
+    setError('');
+    setSubmitting(true);
+    try {
+      await apiRequest<{ success: boolean; emailSent: boolean }>('/api/auth/forgot-password', {
+        method: 'POST',
+        body: JSON.stringify({ email: targetEmail }),
+      });
+      showToast('Fresh 6-digit reset code sent to your email.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not resend reset code.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleForgotPasswordReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const targetEmail = email.trim().toLowerCase();
+    if (!resetCode.trim() || resetCode.trim().length < 6) {
+      setError('Please enter the 6-digit verification code sent to your email.');
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setError('New passwords do not match.');
+      return;
+    }
+    if (newPassword.length < 8 || !/[A-Za-z]/.test(newPassword) || !/\d/.test(newPassword)) {
+      setError('Password must be at least 8 characters and include letters and numbers.');
+      return;
+    }
+    setError('');
+    setSubmitting(true);
+    try {
+      await apiRequest<{ success: boolean; message?: string }>('/api/auth/reset-password', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: targetEmail,
+          code: resetCode.trim(),
+          newPassword,
+        }),
+      });
+      setPassword('');
+      setResetCode('');
+      setNewPassword('');
+      setConfirmNewPassword('');
+      setShowPassword(false);
+      setShowConfirmPassword(false);
+      setForgotStep('request');
+      setMode('login');
+      showToast('Password updated successfully! Please sign in with your new password.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not reset password.');
     } finally {
       setSubmitting(false);
     }
@@ -338,7 +439,18 @@ export const LoginPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Password</label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-sm font-medium text-slate-700">Password</label>
+                {!needsSetup && (
+                  <button
+                    type="button"
+                    onClick={handleOpenForgotPassword}
+                    className="text-xs font-semibold text-teal-700 hover:text-teal-900 hover:underline"
+                  >
+                    Forgot Password?
+                  </button>
+                )}
+              </div>
               <div className="relative">
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
                 <input
@@ -666,6 +778,168 @@ export const LoginPage: React.FC = () => {
             >
               Back to Sign In
             </button>
+          </div>
+        )}
+
+        {/* SCREEN 5: Forgot Password & Email Reset Code */}
+        {!needsSetup && mode === 'forgot_password' && (
+          <div className="space-y-4">
+            <div className="rounded-xl bg-teal-50 border border-teal-200 p-3.5 text-xs text-teal-900 space-y-1">
+              <div className="font-bold flex items-center gap-1.5">
+                <KeyRound className="w-4 h-4 text-teal-700" />
+                <span>
+                  {forgotStep === 'request' ? 'Reset Your CRM Password' : 'Enter Email Code & New Password'}
+                </span>
+              </div>
+              <p>
+                {forgotStep === 'request'
+                  ? 'Enter your registered agency email address and we will send a 6-digit verification code to your inbox.'
+                  : (
+                    <>
+                      A 6-digit verification code was sent to <strong>{email}</strong>. Enter the code
+                      below and choose your new password.
+                    </>
+                  )}
+              </p>
+            </div>
+
+            {forgotStep === 'request' ? (
+              <form onSubmit={handleForgotPasswordRequest} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                    Registered Email Address
+                  </label>
+                  <div className="relative">
+                    <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                    <input
+                      type="email"
+                      required
+                      autoComplete="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="owner@agency.com"
+                      className="w-full rounded-xl border border-slate-300 pl-10 pr-3.5 py-2.5 text-sm focus:border-teal-600"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full rounded-xl py-2.5 px-4 text-sm font-semibold text-white shadow-sm transition-opacity disabled:opacity-60"
+                  style={{ backgroundColor: branding.primary_color || '#0f766e' }}
+                >
+                  {submitting ? 'Sending Code...' : 'Send Verification Code'}
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleForgotPasswordReset} className="space-y-3.5">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                    6-Digit Email Verification Code *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={6}
+                    inputMode="numeric"
+                    value={resetCode}
+                    onChange={(e) => setResetCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="123456"
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono tracking-widest text-center focus:border-teal-600"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                    New Password *
+                  </label>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      minLength={8}
+                      autoComplete="new-password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="Min 8 chars (letters + numbers)"
+                      className="w-full rounded-xl border border-slate-300 pl-10 pr-10 py-2.5 text-sm focus:border-teal-600"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-700"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                    Confirm New Password *
+                  </label>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                    <input
+                      type={showConfirmPassword ? 'text' : 'password'}
+                      required
+                      minLength={8}
+                      autoComplete="new-password"
+                      value={confirmNewPassword}
+                      onChange={(e) => setConfirmNewPassword(e.target.value)}
+                      placeholder="Re-enter new password"
+                      className="w-full rounded-xl border border-slate-300 pl-10 pr-10 py-2.5 text-sm focus:border-teal-600"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword((prev) => !prev)}
+                      aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                      className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-700"
+                    >
+                      {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full rounded-xl py-2.5 px-4 text-sm font-semibold text-white shadow-sm transition-opacity disabled:opacity-60"
+                  style={{ backgroundColor: branding.primary_color || '#0f766e' }}
+                >
+                  {submitting ? 'Updating Password...' : 'Verify Code & Update Password'}
+                </button>
+              </form>
+            )}
+
+            <div className="flex items-center justify-between text-xs pt-1">
+              {forgotStep === 'reset' ? (
+                <button
+                  type="button"
+                  onClick={handleResendResetCode}
+                  disabled={submitting}
+                  className="inline-flex items-center gap-1 font-semibold text-teal-700 hover:underline"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" /> Resend Code
+                </button>
+              ) : (
+                <span />
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('login');
+                  setForgotStep('request');
+                  setError('');
+                }}
+                className="font-semibold text-slate-500 hover:text-slate-800"
+              >
+                Back to Sign In
+              </button>
+            </div>
           </div>
         )}
       </div>
