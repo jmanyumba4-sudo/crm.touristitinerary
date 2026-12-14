@@ -39,11 +39,11 @@ export const LandingPage: React.FC = () => {
   useEffect(() => {
     setPageSeoMeta({
       title:
-        'Super Tourist Place — Travel Agency CRM India | Tour Quotation & Package Software',
+        'Travel Agency CRM India — Super Travel Agency CRM | WhatsApp, 24+ PDF Templates & GST',
       description:
-        'Best CRM for Indian travel agencies & tour operators with a 1-Month Free Trial (Full Access), then ₹2,000/month or ₹6,000/year only. Automate tour package pricing, craft customizable day-wise itineraries, manage leads, and download branded A4 PDF quotes with your company logo across 124+ Indian destinations.',
+        'Complete Travel Agency CRM Software for Indian tour operators across every state. Connect WhatsApp, pick 24+ branded A4 PDF templates, save custom itineraries, track monthly & yearly revenue + staff incentives, send Hotel & Driver date confirmations, and generate GST invoices. 1-Month Free Trial (₹0), then ₹2,000/mo or ₹6,000/yr.',
       keywords:
-        'travel agency CRM India, best CRM for travel agency, tour quotation software India, travel CRM 1 month free trial, ₹6000 yearly travel CRM, travel agent CRM software, B2B travel CRM, travel itinerary PDF generator, Sikkim Darjeeling Kashmir Himachal Kerala tour package software, Super Travel Agency CRM, Super Tourist Place',
+        'travel agency CRM India, best travel CRM software India, tour operator CRM Maharashtra Delhi West Bengal Sikkim Rajasthan Gujarat Kerala Goa, WhatsApp travel agency CRM, 24 PDF itinerary templates, travel agency GST billing software, staff incentive travel CRM, Super Travel Agency CRM',
     });
   }, []);
 
@@ -94,20 +94,19 @@ export const LandingPage: React.FC = () => {
               </Link>
 
               <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-white sm:text-5xl sm:leading-tight">
-                Super Tourist Place &mdash;{' '}
-                <span className="text-teal-300">All-India Travel &amp; Easy Agency CRM</span>
+                India&rsquo;s Travel Agency CRM &mdash;{' '}
+                <span className="text-teal-300">WhatsApp, 24+ PDF Templates, Revenue &amp; GST</span>
               </h1>
 
               <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
-                Dedicated exclusively to <strong>Indian Tourist Destinations</strong> &mdash; from{' '}
-                <strong>
-                  Sikkim, Darjeeling, Kashmir, Ladakh, Himachal Pradesh, Meghalaya, and Arunachal
-                  Pradesh
-                </strong>{' '}
-                to <strong>Rajasthan, Goa, Kerala, Tamil Nadu, Madhya Pradesh, and Andaman</strong>.
-                Start your <strong>1-Month Free Trial (Full Access)</strong> in{' '}
-                <strong>Super Travel Agency CRM</strong> to send branded A4 PDF quotes with your
-                own logo in under 60 seconds.
+                Built for Indian tour operators, DMCs, and travel teams across every state. Connect{' '}
+                <strong>WhatsApp Business</strong>, save reusable{' '}
+                <strong>custom tour itineraries</strong>, choose from{' '}
+                <strong>24+ branded A4 PDF templates</strong> with your own logo, track{' '}
+                <strong>monthly &amp; yearly revenue with staff incentives</strong>, send{' '}
+                <strong>dated Hotel &amp; Driver confirmations</strong>, and compute{' '}
+                <strong>monthly GST payable invoices</strong> &mdash; starting with a{' '}
+                <strong>1-Month Free Trial (₹0)</strong>.
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-3.5">
@@ -130,20 +129,20 @@ export const LandingPage: React.FC = () => {
 
               <div className="mt-8 grid grid-cols-2 gap-4 border-t border-white/10 pt-6 text-xs text-slate-300 sm:grid-cols-4">
                 <div>
-                  <p className="text-lg font-bold text-teal-300">1-Month Free</p>
-                  <p>Full CRM access via OTP</p>
+                  <p className="text-lg font-bold text-teal-300">24+ PDF Styles</p>
+                  <p>Branded quotes in 60 sec</p>
                 </div>
                 <div>
-                  <p className="text-lg font-bold text-white">Easy Interface</p>
-                  <p>Zero training needed</p>
+                  <p className="text-lg font-bold text-white">WhatsApp + GST</p>
+                  <p>Confirmations &amp; monthly tax</p>
                 </div>
                 <div>
-                  <p className="text-lg font-bold text-white">Your Logo PDF</p>
-                  <p>Branded WhatsApp quotes</p>
+                  <p className="text-lg font-bold text-white">Staff Incentives</p>
+                  <p>Revenue &amp; payout sharing</p>
                 </div>
                 <div>
-                  <p className="text-lg font-bold text-white">124+ Pages</p>
-                  <p>100% India destinations</p>
+                  <p className="text-lg font-bold text-white">All-India States</p>
+                  <p>₹6,000/yr after 30-day trial</p>
                 </div>
               </div>
             </div>

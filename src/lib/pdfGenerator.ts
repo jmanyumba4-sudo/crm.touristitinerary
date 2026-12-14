@@ -5,8 +5,10 @@ import {
   loadCompressedImageDataUrl,
   type DestinationVisual,
 } from './destinationImages';
+import { getPdfTemplateById } from './pdfTemplates';
 import type {
   AgencyBranding,
+  GstInvoice,
   HotelBookingLine,
   ItineraryDay,
   PricingBreakdown,
@@ -39,6 +41,7 @@ export interface QuotationPdfPayload {
   bookingInstructions: string;
   includeDestinationImages?: boolean;
   destinationVisuals?: DestinationVisual[];
+  templateId?: string;
 }
 
 function hexToRgb(hex: string, fallback: [number, number, number] = [15, 118, 110]): [number, number, number] {
@@ -115,29 +118,40 @@ export async function generateQuotationPdf(
     compress: true,
   });
 
+  const tpl = getPdfTemplateById(payload.templateId || branding.default_pdf_template);
+  const font = tpl.fontFamily;
+  const radius = tpl.cardRadius;
+
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   const margin = 14;
   const contentWidth = pageWidth - margin * 2;
-  const primary = hexToRgb(branding.primary_color, [15, 118, 110]);
-  const secondary = hexToRgb(branding.secondary_color, [15, 23, 42]);
+  const primary: [number, number, number] = tpl.useBrandColors
+    ? hexToRgb(branding.primary_color, tpl.primaryRgb)
+    : tpl.primaryRgb;
+  const secondary: [number, number, number] = tpl.useBrandColors
+    ? hexToRgb(branding.secondary_color, tpl.secondaryRgb)
+    : tpl.secondaryRgb;
+  const accent = tpl.accentRgb;
+  const surfaceBg = tpl.surfaceRgb;
+  const altRowBg = tpl.altRowRgb;
 
-  // Top Accent Header Banner (dynamically sized to prevent clipping)
+  // Dynamic Header per Template Layout Style
   let textStartX = margin;
   if (branding.logo_data_url) {
     textStartX = margin + 28;
   }
-  const rightBadgeWidth = 52;
+  const rightBadgeWidth = 56;
   const headerLeftWidth = Math.max(60, pageWidth - margin - rightBadgeWidth - textStartX);
 
-  doc.setFont('helvetica', 'bold');
+  doc.setFont(font, 'bold');
   doc.setFontSize(15);
   const agencyLines = doc.splitTextToSize(
     branding.agency_name || 'Travel Agency Quotation',
     headerLeftWidth
   ) as string[];
 
-  doc.setFont('helvetica', 'normal');
+  doc.setFont(font, 'normal');
   doc.setFontSize(8.5);
   const taglineLines = branding.tagline
     ? (doc.splitTextToSize(branding.tagline, headerLeftWidth) as string[])
@@ -164,35 +178,63 @@ export async function generateQuotationPdf(
     4;
   const bannerHeight = Math.max(36, headerContentHeight);
 
-  doc.setFillColor(primary[0], primary[1], primary[2]);
-  doc.rect(0, 0, pageWidth, bannerHeight, 'F');
+  const isMinimalHeader = tpl.headerStyle === 'minimal_stripe';
 
-  // Subtle top gold/accent line for luxury aesthetic
-  doc.setFillColor(245, 158, 11);
-  doc.rect(0, bannerHeight, pageWidth, 1.2, 'F');
+  if (tpl.headerStyle === 'minimal_stripe') {
+    doc.setFillColor(255, 255, 255);
+    doc.rect(0, 0, pageWidth, bannerHeight, 'F');
+    doc.setFillColor(primary[0], primary[1], primary[2]);
+    doc.rect(0, 0, pageWidth, 4, 'F');
+    doc.setDrawColor(226, 232, 240);
+    doc.line(margin, bannerHeight, pageWidth - margin, bannerHeight);
+  } else if (tpl.headerStyle === 'split_accent') {
+    doc.setFillColor(primary[0], primary[1], primary[2]);
+    doc.rect(0, 0, pageWidth, bannerHeight, 'F');
+    doc.setFillColor(secondary[0], secondary[1], secondary[2]);
+    doc.rect(pageWidth - 68, 0, 68, bannerHeight, 'F');
+    doc.setFillColor(accent[0], accent[1], accent[2]);
+    doc.rect(0, bannerHeight, pageWidth, 1.4, 'F');
+  } else if (tpl.headerStyle === 'dark_luxury') {
+    doc.setFillColor(secondary[0], secondary[1], secondary[2]);
+    doc.rect(0, 0, pageWidth, bannerHeight, 'F');
+    doc.setFillColor(accent[0], accent[1], accent[2]);
+    doc.rect(0, bannerHeight - 1.5, pageWidth, 1.5, 'F');
+  } else {
+    doc.setFillColor(primary[0], primary[1], primary[2]);
+    doc.rect(0, 0, pageWidth, bannerHeight, 'F');
+    doc.setFillColor(accent[0], accent[1], accent[2]);
+    doc.rect(0, bannerHeight, pageWidth, 1.3, 'F');
+  }
+
+  if (tpl.headerStyle === 'framed_classic') {
+    doc.setDrawColor(accent[0], accent[1], accent[2]);
+    doc.setLineWidth(0.5);
+    doc.rect(5, 5, pageWidth - 10, pageHeight - 10);
+  }
 
   if (branding.logo_data_url) {
     try {
       const imgType = branding.logo_data_url.includes('image/png') ? 'PNG' : 'JPEG';
       doc.setFillColor(255, 255, 255);
-      doc.roundedRect(margin, 5, 24, 24, 2, 2, 'F');
-      doc.addImage(branding.logo_data_url, imgType, margin + 1.5, 6.5, 21, 21, undefined, 'FAST');
+      doc.roundedRect(margin, 6, 23, 23, radius, radius, 'F');
+      doc.addImage(branding.logo_data_url, imgType, margin + 1.5, 7.5, 20, 20, undefined, 'FAST');
     } catch {
       textStartX = margin;
     }
   }
 
-  let hy = 11;
-  doc.setTextColor(255, 255, 255);
-  doc.setFont('helvetica', 'bold');
+  let hy = 11.5;
+  doc.setTextColor(isMinimalHeader ? secondary[0] : 255, isMinimalHeader ? secondary[1] : 255, isMinimalHeader ? secondary[2] : 255);
+  doc.setFont(font, 'bold');
   doc.setFontSize(15);
   for (const line of agencyLines) {
     doc.text(line, textStartX, hy);
     hy += 5.8;
   }
 
-  doc.setFont('helvetica', 'normal');
+  doc.setFont(font, 'normal');
   doc.setFontSize(8.5);
+  if (isMinimalHeader) doc.setTextColor(71, 85, 105);
   for (const line of taglineLines) {
     doc.text(line, textStartX, hy);
     hy += 4.2;
@@ -207,11 +249,20 @@ export async function generateQuotationPdf(
   }
 
   // Quotation badge on top-right
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11);
-  doc.text('TOUR QUOTATION', pageWidth - margin, 12, { align: 'right' });
-  doc.setFont('helvetica', 'normal');
+  doc.setFont(font, 'bold');
+  doc.setFontSize(10.5);
+  if (isMinimalHeader) {
+    doc.setTextColor(primary[0], primary[1], primary[2]);
+  } else if (tpl.headerStyle === 'dark_luxury') {
+    doc.setTextColor(accent[0], accent[1], accent[2]);
+  } else {
+    doc.setTextColor(255, 255, 255);
+  }
+  doc.text(tpl.badgeText, pageWidth - margin, 12, { align: 'right' });
+
+  doc.setFont(font, 'normal');
   doc.setFontSize(8.5);
+  doc.setTextColor(isMinimalHeader ? 71 : 255, isMinimalHeader ? 85 : 255, isMinimalHeader ? 105 : 255);
   doc.text(`Quote ID: ${payload.quotationCode}`, pageWidth - margin, 18, { align: 'right' });
   doc.text(`Date: ${formatDateDisplay(payload.quotationDate)}`, pageWidth - margin, 23, { align: 'right' });
   if (branding.gst_or_reg_no) {
@@ -226,7 +277,7 @@ export async function generateQuotationPdf(
   const leftColX = margin + 4;
   const rightColX = leftColX + colWidth + colGap;
 
-  doc.setFont('helvetica', 'normal');
+  doc.setFont(font, 'normal');
   doc.setFontSize(8.6);
   const lineStep = 4.3;
   const fieldGap = 1.4;
@@ -253,16 +304,16 @@ export async function generateQuotationPdf(
     11 + Math.max(calcColHeight(leftItems), calcColHeight(rightItems)) + 2.5
   );
 
-  doc.setFillColor(248, 250, 252);
+  doc.setFillColor(surfaceBg[0], surfaceBg[1], surfaceBg[2]);
   doc.setDrawColor(226, 232, 240);
-  doc.roundedRect(margin, y, contentWidth, boxHeight, 2, 2, 'FD');
+  doc.roundedRect(margin, y, contentWidth, boxHeight, radius, radius, 'FD');
 
   doc.setTextColor(secondary[0], secondary[1], secondary[2]);
-  doc.setFont('helvetica', 'bold');
+  doc.setFont(font, 'bold');
   doc.setFontSize(9.5);
   doc.text('CLIENT & TRIP OVERVIEW', leftColX, y + 6.5);
 
-  doc.setFont('helvetica', 'normal');
+  doc.setFont(font, 'normal');
   doc.setFontSize(8.6);
 
   let ly = y + 12.5;
@@ -286,10 +337,11 @@ export async function generateQuotationPdf(
   y += boxHeight + 5;
 
   // Highlighted Package Price Banner
-  doc.setFillColor(primary[0], primary[1], primary[2]);
-  doc.roundedRect(margin, y, contentWidth, 16, 2, 2, 'F');
+  const priceBoxColor = tpl.headerStyle === 'dark_luxury' ? secondary : primary;
+  doc.setFillColor(priceBoxColor[0], priceBoxColor[1], priceBoxColor[2]);
+  doc.roundedRect(margin, y, contentWidth, 16, radius, radius, 'F');
   doc.setTextColor(255, 255, 255);
-  doc.setFont('helvetica', 'bold');
+  doc.setFont(font, 'bold');
   doc.setFontSize(10);
   doc.text('TOTAL QUOTED PACKAGE PRICE', margin + 5, y + 6.2);
   doc.setFontSize(13.5);
@@ -310,7 +362,7 @@ export async function generateQuotationPdf(
     }
 
     doc.setTextColor(secondary[0], secondary[1], secondary[2]);
-    doc.setFont('helvetica', 'bold');
+    doc.setFont(font, 'bold');
     doc.setFontSize(10.5);
     doc.text('DESTINATION HIGHLIGHTS', margin, y);
     y += 3;
@@ -318,14 +370,14 @@ export async function generateQuotationPdf(
     const count = loadedGallery.length;
     const gap = 4;
     const cardW = (contentWidth - gap * (count - 1)) / count;
-    const imgH = Math.min(34, cardW * 0.5625); // 16:9 aspect ratio
+    const imgH = Math.min(34, cardW * 0.5625);
     const captionH = 8;
 
     loadedGallery.forEach((item, idx) => {
       const cardX = margin + idx * (cardW + gap);
-      doc.setFillColor(248, 250, 252);
+      doc.setFillColor(surfaceBg[0], surfaceBg[1], surfaceBg[2]);
       doc.setDrawColor(226, 232, 240);
-      doc.roundedRect(cardX, y, cardW, imgH + captionH, 2, 2, 'FD');
+      doc.roundedRect(cardX, y, cardW, imgH + captionH, radius, radius, 'FD');
 
       try {
         doc.addImage(item.dataUrl, 'JPEG', cardX + 0.8, y + 0.8, cardW - 1.6, imgH - 0.8, undefined, 'FAST');
@@ -334,7 +386,7 @@ export async function generateQuotationPdf(
       }
 
       doc.setTextColor(secondary[0], secondary[1], secondary[2]);
-      doc.setFont('helvetica', 'bold');
+      doc.setFont(font, 'bold');
       doc.setFontSize(7.5);
       const capLines = doc.splitTextToSize(item.caption, cardW - 4) as string[];
       doc.text(capLines[0] || '', cardX + cardW / 2, y + imgH + 5, { align: 'center' });
@@ -350,7 +402,7 @@ export async function generateQuotationPdf(
       y = 16;
     }
     doc.setTextColor(secondary[0], secondary[1], secondary[2]);
-    doc.setFont('helvetica', 'bold');
+    doc.setFont(font, 'bold');
     doc.setFontSize(10.5);
     doc.text('ACCOMMODATION DETAILS', margin, y);
     y += 2;
@@ -368,9 +420,9 @@ export async function generateQuotationPdf(
         h.mealPlan,
         `${h.rooms} Room(s) x ${h.nights} Night(s)`,
       ]),
-      styles: { fontSize: 8.3, cellPadding: 2.3, overflow: 'linebreak' },
+      styles: { font: font, fontSize: 8.3, cellPadding: 2.3, overflow: 'linebreak' },
       headStyles: { fillColor: primary, textColor: 255, fontStyle: 'bold' },
-      alternateRowStyles: { fillColor: [248, 250, 252] },
+      alternateRowStyles: { fillColor: altRowBg },
     });
 
     y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 7;
@@ -383,7 +435,7 @@ export async function generateQuotationPdf(
       y = 16;
     }
     doc.setTextColor(secondary[0], secondary[1], secondary[2]);
-    doc.setFont('helvetica', 'bold');
+    doc.setFont(font, 'bold');
     doc.setFontSize(10.5);
     doc.text('TRANSPORT & VEHICLE DETAILS', margin, y);
     y += 2;
@@ -404,9 +456,9 @@ export async function generateQuotationPdf(
             ? `Approx. ${v.estimatedKm} km`
             : `${v.days} Day(s)`,
       ]),
-      styles: { fontSize: 8.3, cellPadding: 2.3, overflow: 'linebreak' },
+      styles: { font: font, fontSize: 8.3, cellPadding: 2.3, overflow: 'linebreak' },
       headStyles: { fillColor: secondary, textColor: 255, fontStyle: 'bold' },
-      alternateRowStyles: { fillColor: [248, 250, 252] },
+      alternateRowStyles: { fillColor: altRowBg },
     });
 
     y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 7;
@@ -419,7 +471,7 @@ export async function generateQuotationPdf(
       y = 16;
     }
     doc.setTextColor(secondary[0], secondary[1], secondary[2]);
-    doc.setFont('helvetica', 'bold');
+    doc.setFont(font, 'bold');
     doc.setFontSize(10.5);
     doc.text('DAY-WISE ITINERARY & SIGHTSEEING PLAN', margin, y);
     y += 2;
@@ -444,9 +496,9 @@ export async function generateQuotationPdf(
         1: { cellWidth: 46, fontStyle: 'bold' },
         2: { cellWidth: 'auto' },
       },
-      styles: { fontSize: 8.2, cellPadding: 2.6, valign: 'top', overflow: 'linebreak' },
+      styles: { font: font, fontSize: 8.2, cellPadding: 2.6, valign: 'top', overflow: 'linebreak' },
       headStyles: { fillColor: primary, textColor: 255, fontStyle: 'bold' },
-      alternateRowStyles: { fillColor: [248, 250, 252] },
+      alternateRowStyles: { fillColor: altRowBg },
     });
 
     y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 7;
@@ -458,7 +510,7 @@ export async function generateQuotationPdf(
     y = 16;
   }
   doc.setTextColor(secondary[0], secondary[1], secondary[2]);
-  doc.setFont('helvetica', 'bold');
+  doc.setFont(font, 'bold');
   doc.setFontSize(10.5);
   doc.text('PRICE BREAKDOWN', margin, y);
   y += 2;
@@ -496,11 +548,11 @@ export async function generateQuotationPdf(
       0: { cellWidth: 'auto' },
       1: { cellWidth: 48, halign: 'right', fontStyle: 'bold' },
     },
-    styles: { fontSize: 8.5, cellPadding: 2.4, overflow: 'linebreak' },
+    styles: { font: font, fontSize: 8.5, cellPadding: 2.4, overflow: 'linebreak' },
     headStyles: { fillColor: secondary, textColor: 255 },
     didParseCell: (data) => {
       if (data.row.index >= priceRows.length - 2 && data.section === 'body') {
-        data.cell.styles.fillColor = [240, 253, 250];
+        data.cell.styles.fillColor = surfaceBg;
         data.cell.styles.fontStyle = 'bold';
       }
     },
@@ -516,13 +568,13 @@ export async function generateQuotationPdf(
       y = 16;
     }
     doc.setTextColor(primary[0], primary[1], primary[2]);
-    doc.setFont('helvetica', 'bold');
+    doc.setFont(font, 'bold');
     doc.setFontSize(10);
     doc.text(title, margin, y);
     y += 4.5;
 
     doc.setTextColor(51, 65, 85);
-    doc.setFont('helvetica', 'normal');
+    doc.setFont(font, 'normal');
     doc.setFontSize(8.3);
     const lines = doc.splitTextToSize(text.trim(), contentWidth);
     for (const line of lines) {
@@ -547,10 +599,10 @@ export async function generateQuotationPdf(
     doc.setPage(i);
     doc.setDrawColor(226, 232, 240);
     doc.line(margin, pageHeight - 13, pageWidth - margin, pageHeight - 13);
-    doc.setFont('helvetica', 'normal');
+    doc.setFont(font, 'normal');
     doc.setFontSize(7.5);
     doc.setTextColor(100, 116, 139);
-    const rawFooter = branding.pdf_footer_text || branding.agency_name || '';
+    const rawFooter = `${branding.pdf_footer_text || branding.agency_name || ''} • Template #${tpl.number} (${tpl.name})`;
     const footerLines = doc.splitTextToSize(rawFooter, contentWidth - 28) as string[];
     doc.text(footerLines.slice(0, 2), margin, pageHeight - 9.5);
     doc.text(`Page ${i} of ${totalPages}`, pageWidth - margin, pageHeight - 8, { align: 'right' });
@@ -559,4 +611,185 @@ export async function generateQuotationPdf(
   const safeClient = payload.clientName.replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 30);
   const fileName = `${payload.quotationCode}_${safeClient}.pdf`;
   doc.save(fileName);
+}
+
+export function generateGstInvoicePdf(invoice: GstInvoice, branding: AgencyBranding): void {
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const margin = 14;
+  const contentWidth = pageWidth - margin * 2;
+  const primary = hexToRgb(branding.primary_color, [15, 118, 110]);
+  const secondary = hexToRgb(branding.secondary_color, [15, 23, 42]);
+
+  doc.setFillColor(primary[0], primary[1], primary[2]);
+  doc.rect(0, 0, pageWidth, 34, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(15);
+  doc.text(branding.agency_name || 'Travel Agency', margin, 13);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.text(`Agency GSTIN: ${invoice.agency_gstin || branding.gst_or_reg_no || 'Applied / Unregistered'}`, margin, 19);
+  doc.text(`State: ${invoice.agency_state || branding.agency_state || 'India'}  |  Ph: ${branding.phone || '-'}`, margin, 24);
+  doc.text(`Address: ${(branding.address || '').slice(0, 65)}`, margin, 29);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(13);
+  doc.text('TAX INVOICE', pageWidth - margin, 13, { align: 'right' });
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.text(`Invoice No: ${invoice.invoice_number}`, pageWidth - margin, 19, { align: 'right' });
+  doc.text(`Date: ${formatDateDisplay(invoice.invoice_date)}`, pageWidth - margin, 24, { align: 'right' });
+  doc.text(`GST Month: ${invoice.tax_month}`, pageWidth - margin, 29, { align: 'right' });
+
+  let y = 42;
+  doc.setFillColor(248, 250, 252);
+  doc.setDrawColor(226, 232, 240);
+  doc.roundedRect(margin, y, contentWidth, 28, 2, 2, 'FD');
+
+  doc.setTextColor(secondary[0], secondary[1], secondary[2]);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9.5);
+  doc.text('BILL TO (CLIENT DETAILS)', margin + 4, y + 6.5);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.text(`Name: ${invoice.client_name}`, margin + 4, y + 12.5);
+  doc.text(`Phone: ${invoice.client_phone || '-'}  |  Email: ${invoice.client_email || '-'}`, margin + 4, y + 17.5);
+  doc.text(`Client GSTIN: ${invoice.client_gstin || 'B2C Consumer'}  |  Place of Supply: ${invoice.client_state || '-'}`, margin + 4, y + 22.5);
+
+  y += 35;
+  const taxLines: Array<[string, string]> = [
+    ['SAC / HSN Code', invoice.sac_code || '998552 (Tour Operator Services)'],
+    ['Particulars / Tour Package Description', invoice.description || 'Tour Package Services'],
+    ['Taxable Value', pdfMoney(invoice.taxable_amount)],
+  ];
+  if (invoice.tax_mode === 'cgst_sgst') {
+    taxLines.push([`CGST @ ${(invoice.gst_rate / 2).toFixed(2)}%`, pdfMoney(invoice.cgst_amount)]);
+    taxLines.push([`SGST @ ${(invoice.gst_rate / 2).toFixed(2)}%`, pdfMoney(invoice.sgst_amount)]);
+  } else {
+    taxLines.push([`IGST @ ${invoice.gst_rate}%`, pdfMoney(invoice.igst_amount)]);
+  }
+  taxLines.push(['Total GST Tax Payable', pdfMoney(invoice.total_tax)]);
+  taxLines.push(['GRAND INVOICE TOTAL (INR)', pdfMoney(invoice.grand_total)]);
+
+  autoTable(doc, {
+    startY: y,
+    margin: { left: margin, right: margin },
+    tableWidth: contentWidth,
+    head: [['Description', 'Amount / Value']],
+    body: taxLines,
+    columnStyles: { 0: { cellWidth: 'auto' }, 1: { cellWidth: 55, halign: 'right', fontStyle: 'bold' } },
+    styles: { fontSize: 9, cellPadding: 3 },
+    headStyles: { fillColor: secondary, textColor: 255 },
+    didParseCell: (data) => {
+      if (data.row.index >= taxLines.length - 2 && data.section === 'body') {
+        data.cell.styles.fillColor = [240, 253, 250];
+        data.cell.styles.fontStyle = 'bold';
+      }
+    },
+  });
+
+  y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;
+  doc.setFontSize(8.5);
+  doc.setTextColor(71, 85, 105);
+  doc.text(
+    `Payment Status: ${invoice.payment_status.toUpperCase()}  |  GST Return Status (${invoice.tax_month}): ${
+      invoice.gst_filing_status === 'paid_and_filed' ? 'PAID & FILED' : 'PENDING FILING'
+    }`,
+    margin,
+    y
+  );
+  if (invoice.notes) {
+    doc.text(`Notes: ${invoice.notes}`, margin, y + 6);
+  }
+
+  doc.line(margin, pageHeight - 16, pageWidth - margin, pageHeight - 16);
+  doc.setFontSize(7.5);
+  doc.text(
+    `Authorized Signatory — ${branding.agency_name} • Computer-generated Tax Invoice`,
+    margin,
+    pageHeight - 10
+  );
+
+  const safeClient = invoice.client_name.replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 25);
+  doc.save(`${invoice.invoice_number}_${safeClient}_GST.pdf`);
+}
+
+export function generateStaffIncentivePdf(
+  params: {
+    monthLabel: string;
+    staffName: string;
+    staffEmail: string;
+    bookingsCount: number;
+    confirmedRevenue: number;
+    ruleLabel: string;
+    baseIncentive: number;
+    targetBonus: number;
+    totalIncentive: number;
+    payoutStatus: string;
+    bookings: Array<{
+      quoteCode: string;
+      date: string;
+      client: string;
+      destination: string;
+      amount: number;
+    }>;
+  },
+  branding: AgencyBranding
+): void {
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const margin = 14;
+  const primary = hexToRgb(branding.primary_color, [15, 118, 110]);
+
+  doc.setFillColor(primary[0], primary[1], primary[2]);
+  doc.rect(0, 0, pageWidth, 30, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(14);
+  doc.text(`${branding.agency_name || 'Travel Agency'} — Staff Revenue & Incentive Slip`, margin, 13);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.text(`Period: ${params.monthLabel}  |  Staff: ${params.staffName} (${params.staffEmail || '-'})`, margin, 21);
+
+  autoTable(doc, {
+    startY: 38,
+    margin: { left: margin, right: margin },
+    head: [['Metric', 'Value']],
+    body: [
+      ['Confirmed Bookings', String(params.bookingsCount)],
+      ['Confirmed Tour Revenue', pdfMoney(params.confirmedRevenue)],
+      ['Commission / Incentive Formula', params.ruleLabel],
+      ['Base Incentive Earned', pdfMoney(params.baseIncentive)],
+      ['Monthly Target Achievement Bonus', pdfMoney(params.targetBonus)],
+      ['TOTAL PAYABLE INCENTIVE', pdfMoney(params.totalIncentive)],
+      ['Payout Status', params.payoutStatus.toUpperCase()],
+    ],
+    styles: { fontSize: 9, cellPadding: 2.8 },
+    headStyles: { fillColor: primary, textColor: 255 },
+    columnStyles: { 1: { halign: 'right', fontStyle: 'bold' } },
+  });
+
+  const nextY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 8;
+  if (params.bookings.length > 0) {
+    autoTable(doc, {
+      startY: nextY,
+      margin: { left: margin, right: margin },
+      head: [['Quote ID', 'Date', 'Client', 'Destination', 'Booking Value']],
+      body: params.bookings.map((b) => [
+        b.quoteCode,
+        formatDateDisplay(b.date),
+        b.client,
+        b.destination,
+        pdfMoney(b.amount),
+      ]),
+      styles: { fontSize: 8.2, cellPadding: 2.3 },
+      headStyles: { fillColor: [15, 23, 42], textColor: 255 },
+      columnStyles: { 4: { halign: 'right', fontStyle: 'bold' } },
+    });
+  }
+
+  const safeStaff = params.staffName.replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 25);
+  doc.save(`Incentive_${safeStaff}_${params.monthLabel.replace(/\s+/g, '_')}.pdf`);
 }

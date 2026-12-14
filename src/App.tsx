@@ -73,6 +73,21 @@ const UserManagementPage = lazy(() =>
 const AccountSettingsPage = lazy(() =>
   import('./pages/AccountSettingsPage').then((m) => ({ default: m.AccountSettingsPage }))
 );
+const WhatsAppIntegrationPage = lazy(() =>
+  import('./pages/WhatsAppIntegrationPage').then((m) => ({ default: m.WhatsAppIntegrationPage }))
+);
+const RevenueIncentivesPage = lazy(() =>
+  import('./pages/RevenueIncentivesPage').then((m) => ({ default: m.RevenueIncentivesPage }))
+);
+const CustomItinerariesPage = lazy(() =>
+  import('./pages/CustomItinerariesPage').then((m) => ({ default: m.CustomItinerariesPage }))
+);
+const ConfirmedDispatchesPage = lazy(() =>
+  import('./pages/ConfirmedDispatchesPage').then((m) => ({ default: m.ConfirmedDispatchesPage }))
+);
+const GstInvoicesPage = lazy(() =>
+  import('./pages/GstInvoicesPage').then((m) => ({ default: m.GstInvoicesPage }))
+);
 
 const RouteFallback: React.FC = () => (
   <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">
@@ -169,6 +184,11 @@ export const App: React.FC = () => {
                   <Route path="plans" element={<PlansPricingPage />} />
                   <Route path="quotations/new" element={<QuotationGeneratorPage />} />
                   <Route path="quotations" element={<QuotationHistoryPage />} />
+                  <Route path="itineraries" element={<CustomItinerariesPage />} />
+                  <Route path="confirmations" element={<ConfirmedDispatchesPage />} />
+                  <Route path="revenue" element={<RevenueIncentivesPage />} />
+                  <Route path="gst-invoices" element={<GstInvoicesPage />} />
+                  <Route path="whatsapp" element={<WhatsAppIntegrationPage />} />
                   <Route path="drive-storage" element={<DriveStoragePage />} />
                   <Route
                     path="branding"

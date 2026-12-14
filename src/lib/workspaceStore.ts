@@ -11,13 +11,22 @@ import type { ClientExportRow } from './exportExcel';
 import type {
   AuthUser,
   Destination,
+  GstInvoice,
   Hotel,
+  HotelBookingLine,
   Inquiry,
   InquiryStatus,
   PricingRule,
   Quotation,
   QuotationStatus,
+  SavedCustomItinerary,
+  StaffIncentivePayout,
+  StaffIncentiveRule,
+  TourBookingDispatch,
   Vehicle,
+  VehicleBookingLine,
+  WhatsAppIntegrationConfig,
+  WhatsAppMessageLog,
 } from '../types';
 
 export interface CompanyWorkspaceData {
@@ -31,6 +40,37 @@ export interface CompanyWorkspaceData {
   vehicles: Vehicle[];
   pricingRules: PricingRule[];
   customDestinations: Destination[];
+  whatsappConfig?: WhatsAppIntegrationConfig;
+  whatsappLogs?: WhatsAppMessageLog[];
+  customItineraries?: SavedCustomItinerary[];
+  staffIncentives?: StaffIncentiveRule[];
+  staffPayouts?: StaffIncentivePayout[];
+  bookingDispatches?: TourBookingDispatch[];
+  gstInvoices?: GstInvoice[];
+}
+
+export function createDefaultWhatsAppConfig(companyName = 'Super Travel Agency'): WhatsAppIntegrationConfig {
+  const now = new Date().toISOString();
+  return {
+    is_connected: false,
+    connection_mode: 'whatsapp_web',
+    business_whatsapp_number: '',
+    display_name: companyName,
+    cloud_phone_number_id: '',
+    cloud_access_token: '',
+    default_country_code: '91',
+    quote_template:
+      'Namaste {client_name}, thank you for contacting {agency_name}! Please find your {nights}N/{days}D tour package quotation ({quote_code}) for {destination} from {start_date} to {end_date}. Total Package: {total_price} ({per_person}/person). Let us know for any changes!',
+    hotel_confirmation_template:
+      'BOOKING CONFIRMATION ({quote_code})\nDear {hotel_name} Team,\nPlease confirm our guest booking:\n• Guest Name: {client_name} ({total_persons} Pax)\n• Check-in Date: {checkin_date}\n• Check-out Date: {checkout_date}\n• Rooms & Plan: {rooms_summary}\n• Destination: {destination}\nKindly confirm reservation availability and send voucher reply. — {agency_name}',
+    driver_confirmation_template:
+      'DRIVER DUTY CONFIRMATION ({quote_code})\nNamaste {driver_name},\nYou are booked for tour duty:\n• Tour Dates: {start_date} to {end_date}\n• Guest Name: {client_name} ({total_persons} Pax) | Ph: {client_phone}\n• Vehicle: {vehicle_details}\n• Pickup: {pickup_point} at {pickup_time}\n• Route: {destination}\nPlease confirm duty acceptance & keep vehicle ready. — {agency_name}',
+    gst_invoice_template:
+      'Dear {client_name}, your GST Tax Invoice {invoice_number} dated {invoice_date} for {destination} tour is ready.\nTaxable Amount: {taxable_amount}\nGST ({gst_rate}%): {total_tax}\nGrand Total: {grand_total}\nThank you for travelling with {agency_name}!',
+    staff_incentive_template:
+      'Revenue & Incentive Summary ({month_label})\nStaff Member: {staff_name}\nConfirmed Bookings: {bookings_count}\nConfirmed Revenue Generated: {revenue_amount}\nYour Incentive Rate: {rate_label}\nTotal Incentive Earned: {incentive_amount}\nStatus: {payout_status}\n— {agency_name}',
+    updated_at: now,
+  };
 }
 
 const DB_NAME = 'super_travel_company_vault';
@@ -118,6 +158,16 @@ function openVaultDb(): Promise<IDBDatabase> {
 }
 
 export async function readWorkspace(user: AuthUser): Promise<CompanyWorkspaceData> {
+  const normalize = (ws: CompanyWorkspaceData): CompanyWorkspaceData => ({
+    ...ws,
+    whatsappConfig: ws.whatsappConfig || createDefaultWhatsAppConfig(user.company_name),
+    whatsappLogs: Array.isArray(ws.whatsappLogs) ? ws.whatsappLogs : [],
+    customItineraries: Array.isArray(ws.customItineraries) ? ws.customItineraries : [],
+    staffIncentives: Array.isArray(ws.staffIncentives) ? ws.staffIncentives : [],
+    staffPayouts: Array.isArray(ws.staffPayouts) ? ws.staffPayouts : [],
+    bookingDispatches: Array.isArray(ws.bookingDispatches) ? ws.bookingDispatches : [],
+    gstInvoices: Array.isArray(ws.gstInvoices) ? ws.gstInvoices : [],
+  });
   try {
     const db = await openVaultDb();
     const existing = await new Promise<CompanyWorkspaceData | undefined>((resolve, reject) => {
@@ -127,15 +177,15 @@ export async function readWorkspace(user: AuthUser): Promise<CompanyWorkspaceDat
       getReq.onsuccess = () => resolve(getReq.result as CompanyWorkspaceData | undefined);
       getReq.onerror = () => reject(getReq.error);
     });
-    if (existing) return existing;
-    const seeded = createInitialWorkspace(user);
+    if (existing) return normalize(existing);
+    const seeded = normalize(createInitialWorkspace(user));
     await writeWorkspace(seeded);
     return seeded;
   } catch {
     const lsKey = `st_ws_${user.company_id}`;
     const raw = localStorage.getItem(lsKey);
-    if (raw) return JSON.parse(raw) as CompanyWorkspaceData;
-    const seeded = createInitialWorkspace(user);
+    if (raw) return normalize(JSON.parse(raw) as CompanyWorkspaceData);
+    const seeded = normalize(createInitialWorkspace(user));
     localStorage.setItem(lsKey, JSON.stringify(seeded));
     return seeded;
   }
@@ -202,6 +252,19 @@ export async function importWorkspaceJsonFile(user: AuthUser, file: File): Promi
     customDestinations: Array.isArray(parsed.customDestinations)
       ? parsed.customDestinations
       : current.customDestinations,
+    whatsappConfig: parsed.whatsappConfig || current.whatsappConfig,
+    whatsappLogs: Array.isArray(parsed.whatsappLogs) ? parsed.whatsappLogs : current.whatsappLogs,
+    customItineraries: Array.isArray(parsed.customItineraries)
+      ? parsed.customItineraries
+      : current.customItineraries,
+    staffIncentives: Array.isArray(parsed.staffIncentives)
+      ? parsed.staffIncentives
+      : current.staffIncentives,
+    staffPayouts: Array.isArray(parsed.staffPayouts) ? parsed.staffPayouts : current.staffPayouts,
+    bookingDispatches: Array.isArray(parsed.bookingDispatches)
+      ? parsed.bookingDispatches
+      : current.bookingDispatches,
+    gstInvoices: Array.isArray(parsed.gstInvoices) ? parsed.gstInvoices : current.gstInvoices,
     updatedAt: new Date().toISOString(),
   };
   await writeWorkspace(merged);
@@ -810,6 +873,11 @@ export async function crmSaveQuotation(
     per_person_price: Number(body.per_person_price || 0),
     status: (body.status as QuotationStatus) || 'sent',
     internal_notes: String(body.internal_notes || ''),
+    pdf_template: String(body.pdf_template || existing?.pdf_template || 'classic-teal'),
+    assigned_staff_id: String(body.assigned_staff_id || existing?.assigned_staff_id || user.id),
+    assigned_staff_name: String(
+      body.assigned_staff_name || existing?.assigned_staff_name || user.full_name
+    ),
     created_by: existing?.created_by || user.id,
     created_by_name: existing?.created_by_name || user.full_name,
     created_at: existing?.created_at || now,
@@ -821,6 +889,10 @@ export async function crmSaveQuotation(
     ws.quotations[idx] = row;
   } else {
     ws.quotations.unshift(row);
+  }
+
+  if (row.status === 'confirmed') {
+    ensureDispatchForQuotationInWorkspace(ws, row, user.company_name);
   }
 
   if (row.inquiry_id) {
@@ -840,6 +912,97 @@ export async function crmSaveQuotation(
   return { quotation: row };
 }
 
+function buildDefaultDispatchFromQuotation(
+  q: Quotation,
+  companyName: string
+): TourBookingDispatch {
+  let hotels: HotelBookingLine[] = [];
+  let vehicles: VehicleBookingLine[] = [];
+  try {
+    hotels = JSON.parse(q.hotel_summary_json || '[]') as HotelBookingLine[];
+  } catch {
+    hotels = [];
+  }
+  try {
+    vehicles = JSON.parse(q.vehicle_summary_json || '[]') as VehicleBookingLine[];
+  } catch {
+    vehicles = [];
+  }
+
+  const firstHotel = hotels[0];
+  const hotelName =
+    hotels.length > 0
+      ? hotels.map((h) => h.hotelName).filter(Boolean).join(' / ')
+      : `${q.destinations_text || 'Tour'} Partner Hotel`;
+  const roomsSummary = firstHotel
+    ? `${firstHotel.rooms} Room(s) • ${firstHotel.roomType || 'Standard'} • ${firstHotel.mealPlan || 'MAP'} (${q.nights} Nights)`
+    : `${q.nights} Night(s) Stay`;
+
+  const vehicleDetails =
+    vehicles.length > 0
+      ? vehicles.map((v) => `${v.vehicleName} (${v.category}, ${v.seatingCapacity} Seater)`).join(' / ')
+      : 'Tour Cab';
+
+  const startDate = q.travel_start_date || new Date().toISOString().slice(0, 10);
+  const endDate = q.travel_end_date || startDate;
+
+  return {
+    id: `disp-${q.id}`,
+    quotation_id: q.id,
+    quotation_code: q.quotation_code,
+    client_name: q.client_name,
+    client_phone: q.whatsapp || q.phone,
+    destinations_text: q.destinations_text || 'India Tour',
+    tour_start_date: startDate,
+    tour_end_date: endDate,
+    total_persons: q.total_persons || q.adults + q.children,
+    hotel_name: hotelName,
+    hotel_phone: '',
+    hotel_rooms_summary: roomsSummary,
+    hotel_checkin_date: startDate,
+    hotel_checkout_date: endDate,
+    hotel_confirmation_message:
+      `BOOKING CONFIRMATION (${q.quotation_code})\n` +
+      `Dear ${hotelName} Team,\n` +
+      `You are booked for our guest stay on the dates below:\n` +
+      `• Check-in Date: ${startDate}\n` +
+      `• Check-out Date: ${endDate}\n` +
+      `• Guest Name: ${q.client_name} (${q.total_persons || q.adults + q.children} Pax)\n` +
+      `• Rooms & Meal Plan: ${roomsSummary}\n` +
+      `• Tour Circuit: ${q.destinations_text}\n` +
+      `Please confirm room blocking & reply with booking confirmation. Thank you!\n— ${companyName}`,
+    driver_name: '',
+    driver_phone: '',
+    vehicle_details: vehicleDetails,
+    pickup_point: q.pickup_location || 'Airport / Railway Station',
+    pickup_time: '09:00 AM',
+    driver_confirmation_message:
+      `DRIVER DUTY CONFIRMATION (${q.quotation_code})\n` +
+      `Namaste Driver Ji,\n` +
+      `You have been booked for the following tour dates:\n` +
+      `• Tour Duty Dates: ${startDate} to ${endDate}\n` +
+      `• Guest Name: ${q.client_name} (${q.total_persons || q.adults + q.children} Pax) | Guest Ph: ${q.whatsapp || q.phone}\n` +
+      `• Vehicle Assigned: ${vehicleDetails}\n` +
+      `• Pickup Point: ${q.pickup_location || 'Pickup'} (09:00 AM)\n` +
+      `• Route: ${q.destinations_text}\n` +
+      `Please confirm availability for ${startDate} to ${endDate}. Thank you!\n— ${companyName}`,
+    updated_at: new Date().toISOString(),
+  };
+}
+
+function ensureDispatchForQuotationInWorkspace(
+  ws: CompanyWorkspaceData,
+  q: Quotation,
+  companyName: string
+): void {
+  const list = ws.bookingDispatches || [];
+  const exists = list.some((d) => d.quotation_id === q.id);
+  if (!exists) {
+    list.unshift(buildDefaultDispatchFromQuotation(q, companyName));
+    ws.bookingDispatches = list;
+  }
+}
+
 export async function crmUpdateQuotationStatus(
   user: AuthUser,
   id: string,
@@ -850,6 +1013,16 @@ export async function crmUpdateQuotationStatus(
       method: 'PATCH',
       body: JSON.stringify({ status }),
     });
+    if (status === 'confirmed') {
+      try {
+        const res = await crmGetQuotation(user, id);
+        const ws = await readWorkspace(user);
+        ensureDispatchForQuotationInWorkspace(ws, res.quotation, user.company_name);
+        await writeWorkspace(ws);
+      } catch {
+        // Non-fatal
+      }
+    }
     return;
   }
   const ws = await readWorkspace(user);
@@ -857,6 +1030,9 @@ export async function crmUpdateQuotationStatus(
   if (idx === -1) throw new ApiError('Quotation not found.', 404);
   ws.quotations[idx].status = status;
   ws.quotations[idx].updated_at = new Date().toISOString();
+  if (status === 'confirmed') {
+    ensureDispatchForQuotationInWorkspace(ws, ws.quotations[idx], user.company_name);
+  }
   if (ws.quotations[idx].inquiry_id && (status === 'confirmed' || status === 'cancelled')) {
     const inqIdx = ws.inquiries.findIndex((i) => i.id === ws.quotations[idx].inquiry_id);
     if (inqIdx >= 0) {
@@ -965,4 +1141,245 @@ export async function crmDeleteDestination(user: AuthUser, id: string): Promise<
   ws.customDestinations = (ws.customDestinations || []).filter((d) => d.id !== id);
   await writeWorkspace(ws);
   trackActivityBg('DESTINATION_DELETED', `Deleted custom destination ${id.slice(0, 8)}`);
+}
+
+// ==========================================
+// WHATSAPP, CUSTOM ITINERARIES, STAFF INCENTIVES,
+// CONFIRMED DISPATCHES & GST INVOICES
+// ==========================================
+
+export async function crmGetWhatsAppConfig(user: AuthUser): Promise<WhatsAppIntegrationConfig> {
+  const ws = await readWorkspace(user);
+  return ws.whatsappConfig || createDefaultWhatsAppConfig(user.company_name);
+}
+
+export async function crmSaveWhatsAppConfig(
+  user: AuthUser,
+  config: WhatsAppIntegrationConfig
+): Promise<WhatsAppIntegrationConfig> {
+  const ws = await readWorkspace(user);
+  const now = new Date().toISOString();
+  const saved: WhatsAppIntegrationConfig = {
+    ...config,
+    connected_at: config.is_connected ? config.connected_at || now : undefined,
+    updated_at: now,
+  };
+  ws.whatsappConfig = saved;
+  await writeWorkspace(ws);
+  trackActivityBg(
+    'WHATSAPP_CONFIG_UPDATED',
+    `${saved.is_connected ? 'Connected' : 'Updated'} ${saved.connection_mode} (${saved.business_whatsapp_number || 'no number'})`
+  );
+  return saved;
+}
+
+export async function crmListWhatsAppLogs(user: AuthUser): Promise<WhatsAppMessageLog[]> {
+  const ws = await readWorkspace(user);
+  return ws.whatsappLogs || [];
+}
+
+export async function crmAppendWhatsAppLog(
+  user: AuthUser,
+  entry: Omit<WhatsAppMessageLog, 'id' | 'sent_at'>
+): Promise<WhatsAppMessageLog> {
+  const ws = await readWorkspace(user);
+  const item: WhatsAppMessageLog = {
+    ...entry,
+    id: crypto.randomUUID(),
+    sent_at: new Date().toISOString(),
+  };
+  ws.whatsappLogs = [item, ...(ws.whatsappLogs || [])].slice(0, 200);
+  await writeWorkspace(ws);
+  trackActivityBg('WHATSAPP_DISPATCH', `${entry.recipient_type} -> ${entry.recipient_name} (${entry.related_code})`);
+  return item;
+}
+
+export async function crmListCustomItineraries(user: AuthUser): Promise<SavedCustomItinerary[]> {
+  const ws = await readWorkspace(user);
+  return ws.customItineraries || [];
+}
+
+export async function crmSaveCustomItinerary(
+  user: AuthUser,
+  payload: Omit<SavedCustomItinerary, 'id' | 'created_at' | 'updated_at' | 'created_by'>,
+  id?: string
+): Promise<SavedCustomItinerary> {
+  const ws = await readWorkspace(user);
+  const now = new Date().toISOString();
+  const list = ws.customItineraries || [];
+  const existing = id ? list.find((item) => item.id === id) : undefined;
+  const saved: SavedCustomItinerary = {
+    ...payload,
+    id: existing ? existing.id : crypto.randomUUID(),
+    created_by: existing ? existing.created_by : user.full_name,
+    created_at: existing ? existing.created_at : now,
+    updated_at: now,
+  };
+  if (existing) {
+    ws.customItineraries = list.map((item) => (item.id === existing.id ? saved : item));
+  } else {
+    ws.customItineraries = [saved, ...list];
+  }
+  await writeWorkspace(ws);
+  trackActivityBg('CUSTOM_ITINERARY_SAVED', `${saved.title} (${saved.nights}N/${saved.days}D)`);
+  return saved;
+}
+
+export async function crmDeleteCustomItinerary(user: AuthUser, id: string): Promise<void> {
+  const ws = await readWorkspace(user);
+  ws.customItineraries = (ws.customItineraries || []).filter((item) => item.id !== id);
+  await writeWorkspace(ws);
+}
+
+export async function crmListStaffIncentiveData(user: AuthUser): Promise<{
+  rules: StaffIncentiveRule[];
+  payouts: StaffIncentivePayout[];
+}> {
+  const ws = await readWorkspace(user);
+  return {
+    rules: ws.staffIncentives || [],
+    payouts: ws.staffPayouts || [],
+  };
+}
+
+export async function crmSaveStaffIncentiveRule(
+  user: AuthUser,
+  rule: Omit<StaffIncentiveRule, 'id' | 'updated_at'> & { id?: string }
+): Promise<StaffIncentiveRule> {
+  const ws = await readWorkspace(user);
+  const now = new Date().toISOString();
+  const list = ws.staffIncentives || [];
+  const existing = list.find(
+    (r) => (rule.id && r.id === rule.id) || r.staff_key === rule.staff_key
+  );
+  const saved: StaffIncentiveRule = {
+    ...rule,
+    id: existing ? existing.id : crypto.randomUUID(),
+    updated_at: now,
+  };
+  ws.staffIncentives = existing
+    ? list.map((r) => (r.id === existing.id ? saved : r))
+    : [saved, ...list];
+  await writeWorkspace(ws);
+  trackActivityBg('STAFF_INCENTIVE_RULE', `${saved.staff_name}: ${saved.rate_value} (${saved.incentive_type})`);
+  return saved;
+}
+
+export async function crmToggleStaffPayout(
+  user: AuthUser,
+  payout: Omit<StaffIncentivePayout, 'id'>
+): Promise<StaffIncentivePayout> {
+  const ws = await readWorkspace(user);
+  const list = ws.staffPayouts || [];
+  const existing = list.find(
+    (p) => p.staff_key === payout.staff_key && p.month_key === payout.month_key
+  );
+  const saved: StaffIncentivePayout = {
+    ...payout,
+    id: existing ? existing.id : crypto.randomUUID(),
+    paid_at: payout.status === 'paid' ? new Date().toISOString() : undefined,
+  };
+  ws.staffPayouts = existing
+    ? list.map((p) => (p.id === existing.id ? saved : p))
+    : [saved, ...list];
+  await writeWorkspace(ws);
+  return saved;
+}
+
+export async function crmListBookingDispatches(
+  user: AuthUser,
+  confirmedQuotations: Quotation[] = []
+): Promise<TourBookingDispatch[]> {
+  const ws = await readWorkspace(user);
+  const list = ws.bookingDispatches || [];
+  let changed = false;
+  for (const q of confirmedQuotations) {
+    if (q.status === 'confirmed' && !list.some((d) => d.quotation_id === q.id)) {
+      list.unshift(buildDefaultDispatchFromQuotation(q, user.company_name));
+      changed = true;
+    }
+  }
+  if (changed) {
+    ws.bookingDispatches = list;
+    await writeWorkspace(ws);
+  }
+  return list;
+}
+
+export async function crmSaveBookingDispatch(
+  user: AuthUser,
+  dispatch: TourBookingDispatch
+): Promise<TourBookingDispatch> {
+  const ws = await readWorkspace(user);
+  const list = ws.bookingDispatches || [];
+  const updated: TourBookingDispatch = {
+    ...dispatch,
+    updated_at: new Date().toISOString(),
+  };
+  const idx = list.findIndex((d) => d.id === updated.id || d.quotation_id === updated.quotation_id);
+  if (idx >= 0) list[idx] = updated;
+  else list.unshift(updated);
+  ws.bookingDispatches = list;
+  await writeWorkspace(ws);
+  return updated;
+}
+
+export async function crmListGstInvoices(user: AuthUser): Promise<GstInvoice[]> {
+  const ws = await readWorkspace(user);
+  return ws.gstInvoices || [];
+}
+
+export async function crmSaveGstInvoice(
+  user: AuthUser,
+  payload: Omit<GstInvoice, 'id' | 'invoice_number' | 'created_at' | 'updated_at'> & {
+    id?: string;
+    invoice_number?: string;
+  }
+): Promise<GstInvoice> {
+  const ws = await readWorkspace(user);
+  const list = ws.gstInvoices || [];
+  const now = new Date().toISOString();
+  const existing = payload.id ? list.find((inv) => inv.id === payload.id) : undefined;
+  const saved: GstInvoice = {
+    ...payload,
+    id: existing ? existing.id : crypto.randomUUID(),
+    invoice_number: existing
+      ? existing.invoice_number
+      : payload.invoice_number || genCode('INV'),
+    created_at: existing ? existing.created_at : now,
+    updated_at: now,
+  };
+  if (existing) {
+    ws.gstInvoices = list.map((inv) => (inv.id === existing.id ? saved : inv));
+  } else {
+    ws.gstInvoices = [saved, ...list];
+  }
+  await writeWorkspace(ws);
+  trackActivityBg('GST_INVOICE_SAVED', `${saved.invoice_number} • ${saved.tax_month} • INR ${saved.grand_total}`);
+  return saved;
+}
+
+export async function crmToggleGstFilingStatus(user: AuthUser, id: string): Promise<GstInvoice | null> {
+  const ws = await readWorkspace(user);
+  const list = ws.gstInvoices || [];
+  const idx = list.findIndex((inv) => inv.id === id);
+  if (idx === -1) return null;
+  const current = list[idx];
+  const nextStatus = current.gst_filing_status === 'paid_and_filed' ? 'pending' : 'paid_and_filed';
+  const updated: GstInvoice = {
+    ...current,
+    gst_filing_status: nextStatus,
+    gst_paid_date: nextStatus === 'paid_and_filed' ? new Date().toISOString().slice(0, 10) : '',
+    updated_at: new Date().toISOString(),
+  };
+  list[idx] = updated;
+  ws.gstInvoices = list;
+  await writeWorkspace(ws);
+  return updated;
+}
+
+export async function crmDeleteGstInvoice(user: AuthUser, id: string): Promise<void> {
+  const ws = await readWorkspace(user);
+  ws.gstInvoices = (ws.gstInvoices || []).filter((inv) => inv.id !== id);
+  await writeWorkspace(ws);
 }

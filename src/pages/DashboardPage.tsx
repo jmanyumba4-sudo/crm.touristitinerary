@@ -8,19 +8,22 @@ import {
   CheckCircle2,
   XCircle,
   PlusCircle,
-  ArrowRight,
   MapPin,
   CalendarDays,
   Search,
   HardDrive,
   CreditCard,
   ExternalLink,
+  TrendingUp,
+  Receipt,
+  MessageCircle,
+  BookOpen,
 } from 'lucide-react';
-import { crmGetDashboard } from '../lib/workspaceStore';
+import { crmGetDashboard, crmListQuotations } from '../lib/workspaceStore';
 import { formatINR } from '../lib/pricing';
 import { useAuth } from '../context/AuthContext';
 import { StatusBadge } from '../components/StatusBadge';
-import type { Inquiry } from '../types';
+import type { Inquiry, Quotation } from '../types';
 
 interface DashboardData {
   kpis: {
@@ -55,13 +58,20 @@ export const DashboardPage: React.FC = () => {
   const [error, setError] = useState('');
   const [quickFilter, setQuickFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [allQuotes, setAllQuotes] = useState<Quotation[]>([]);
 
   useEffect(() => {
     if (!user) return;
     let active = true;
-    crmGetDashboard(user)
-      .then((res) => {
-        if (active) setData(res);
+    Promise.all([
+      crmGetDashboard(user),
+      crmListQuotations(user, { limit: 1000 }),
+    ])
+      .then(([res, qRes]) => {
+        if (active) {
+          setData(res);
+          setAllQuotes(qRes.quotations);
+        }
       })
       .catch((err) => {
         if (active) setError(err instanceof Error ? err.message : 'Failed to load dashboard');
@@ -252,21 +262,94 @@ export const DashboardPage: React.FC = () => {
         })}
       </div>
 
-      {/* Confirmed Value Strip */}
-      <div className="rounded-2xl bg-gradient-to-r from-teal-700 to-slate-900 p-5 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <p className="text-xs uppercase tracking-wider text-teal-200 font-semibold">
-            Confirmed Booking Volume
-          </p>
-          <p className="text-2xl font-bold mt-0.5">{formatINR(data.kpis.confirmedValue)}</p>
-        </div>
-        <Link
-          to="/supertravelagency/quotations"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-4 py-2 text-sm font-semibold text-white hover:bg-white/25 self-start sm:self-auto"
-        >
-          View All Quotations <ArrowRight className="w-4 h-4" />
-        </Link>
-      </div>
+      {/* Confirmed Value Strip + Monthly / Yearly Revenue & CRM Quick Actions */}
+      {(() => {
+        const nowYm = new Date().toISOString().slice(0, 7);
+        const nowY = nowYm.slice(0, 4);
+        const confirmed = allQuotes.filter((q) => q.status === 'confirmed');
+        const thisMonthRev = confirmed
+          .filter((q) => (q.quotation_date || q.created_at).startsWith(nowYm))
+          .reduce((s, q) => s + Number(q.quoted_package_price || 0), 0);
+        const thisYearRev = confirmed
+          .filter((q) => (q.quotation_date || q.created_at).startsWith(nowY))
+          .reduce((s, q) => s + Number(q.quoted_package_price || 0), 0);
+
+        return (
+          <div className="space-y-4">
+            <div className="rounded-2xl bg-gradient-to-r from-teal-700 to-slate-900 p-5 text-white grid grid-cols-1 md:grid-cols-4 gap-4 items-center">
+              <div>
+                <p className="text-xs uppercase tracking-wider text-teal-200 font-semibold">
+                  This Month Revenue ({nowYm})
+                </p>
+                <p className="text-2xl font-bold mt-0.5">{formatINR(thisMonthRev)}</p>
+              </div>
+              <div>
+                <p className="text-xs uppercase tracking-wider text-teal-200 font-semibold">
+                  Year {nowY} Revenue
+                </p>
+                <p className="text-2xl font-bold mt-0.5">{formatINR(thisYearRev)}</p>
+              </div>
+              <div>
+                <p className="text-xs uppercase tracking-wider text-teal-200 font-semibold">
+                  All-Time Confirmed Value
+                </p>
+                <p className="text-2xl font-bold mt-0.5">{formatINR(data.kpis.confirmedValue)}</p>
+              </div>
+              <div className="flex flex-wrap gap-2 md:justify-end">
+                <Link
+                  to="/supertravelagency/revenue"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-4 py-2 text-xs font-semibold text-white hover:bg-white/25"
+                >
+                  <TrendingUp className="w-4 h-4" /> Revenue &amp; Staff Incentives
+                </Link>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <Link
+                to="/supertravelagency/whatsapp"
+                className="rounded-xl border border-slate-200 bg-white p-3.5 hover:border-teal-400 transition-colors flex items-center gap-3"
+              >
+                <MessageCircle className="w-5 h-5 text-emerald-600 shrink-0" />
+                <div>
+                  <p className="text-xs font-bold text-slate-900">WhatsApp Integration</p>
+                  <p className="text-[11px] text-slate-500">Quotes &amp; instant dispatch</p>
+                </div>
+              </Link>
+              <Link
+                to="/supertravelagency/confirmations"
+                className="rounded-xl border border-slate-200 bg-white p-3.5 hover:border-teal-400 transition-colors flex items-center gap-3"
+              >
+                <CheckCircle2 className="w-5 h-5 text-sky-600 shrink-0" />
+                <div>
+                  <p className="text-xs font-bold text-slate-900">Hotel &amp; Driver Dispatch</p>
+                  <p className="text-[11px] text-slate-500">Confirmations with dates</p>
+                </div>
+              </Link>
+              <Link
+                to="/supertravelagency/itineraries"
+                className="rounded-xl border border-slate-200 bg-white p-3.5 hover:border-teal-400 transition-colors flex items-center gap-3"
+              >
+                <BookOpen className="w-5 h-5 text-indigo-600 shrink-0" />
+                <div>
+                  <p className="text-xs font-bold text-slate-900">Custom Itineraries</p>
+                  <p className="text-[11px] text-slate-500">Save &amp; reuse day plans</p>
+                </div>
+              </Link>
+              <Link
+                to="/supertravelagency/gst-invoices"
+                className="rounded-xl border border-slate-200 bg-white p-3.5 hover:border-teal-400 transition-colors flex items-center gap-3"
+              >
+                <Receipt className="w-5 h-5 text-amber-600 shrink-0" />
+                <div>
+                  <p className="text-xs font-bold text-slate-900">GST Invoices &amp; Tax</p>
+                  <p className="text-[11px] text-slate-500">Monthly GST payable ledger</p>
+                </div>
+              </Link>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Recent Client Records with Search & Filter */}
       <div className="rounded-2xl border border-slate-200 bg-white shadow-2xs overflow-hidden">

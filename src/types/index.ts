@@ -45,6 +45,8 @@ export interface AgencyBranding {
   default_exclusions: string;
   terms_and_conditions: string;
   booking_instructions: string;
+  default_pdf_template?: string;
+  agency_state?: string;
   updated_at?: string;
 }
 
@@ -280,8 +282,145 @@ export interface Quotation {
   per_person_price: number;
   status: QuotationStatus;
   internal_notes: string;
+  pdf_template?: string;
+  assigned_staff_id?: string;
+  assigned_staff_name?: string;
   created_by: string;
   created_by_name: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export type WhatsAppConnectionMode = 'whatsapp_web' | 'cloud_api';
+
+export interface WhatsAppIntegrationConfig {
+  is_connected: boolean;
+  connection_mode: WhatsAppConnectionMode;
+  business_whatsapp_number: string;
+  display_name: string;
+  cloud_phone_number_id: string;
+  cloud_access_token: string;
+  default_country_code: string;
+  quote_template: string;
+  hotel_confirmation_template: string;
+  driver_confirmation_template: string;
+  gst_invoice_template: string;
+  staff_incentive_template: string;
+  connected_at?: string;
+  updated_at: string;
+}
+
+export interface WhatsAppMessageLog {
+  id: string;
+  recipient_type: 'client' | 'hotel' | 'driver' | 'staff';
+  recipient_name: string;
+  recipient_phone: string;
+  related_code: string;
+  mode_used: WhatsAppConnectionMode;
+  message_text: string;
+  status: 'opened_whatsapp' | 'sent_via_api' | 'failed';
+  sent_at: string;
+}
+
+export interface SavedCustomItinerary {
+  id: string;
+  title: string;
+  destinations_text: string;
+  nights: number;
+  days: number;
+  category: 'Family' | 'Honeymoon' | 'Group' | 'Adventure' | 'Luxury' | 'Pilgrimage' | 'Custom';
+  suggested_per_person: number;
+  highlights: string;
+  days_plan: ItineraryDay[];
+  inclusions: string;
+  exclusions: string;
+  notes: string;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface StaffIncentiveRule {
+  id: string;
+  staff_key: string;
+  staff_name: string;
+  staff_email: string;
+  staff_phone: string;
+  incentive_type: 'percentage' | 'flat_per_booking';
+  rate_value: number;
+  monthly_target: number;
+  target_bonus: number;
+  notes: string;
+  updated_at: string;
+}
+
+export interface StaffIncentivePayout {
+  id: string;
+  staff_key: string;
+  staff_name: string;
+  month_key: string; // YYYY-MM
+  revenue_generated: number;
+  incentive_amount: number;
+  status: 'pending' | 'paid';
+  paid_at?: string;
+  note?: string;
+}
+
+export interface TourBookingDispatch {
+  id: string;
+  quotation_id: string;
+  quotation_code: string;
+  client_name: string;
+  client_phone: string;
+  destinations_text: string;
+  tour_start_date: string;
+  tour_end_date: string;
+  total_persons: number;
+  hotel_name: string;
+  hotel_phone: string;
+  hotel_rooms_summary: string;
+  hotel_checkin_date: string;
+  hotel_checkout_date: string;
+  hotel_confirmed_at?: string;
+  hotel_confirmation_message: string;
+  driver_name: string;
+  driver_phone: string;
+  vehicle_details: string;
+  pickup_point: string;
+  pickup_time: string;
+  driver_confirmed_at?: string;
+  driver_confirmation_message: string;
+  updated_at: string;
+}
+
+export interface GstInvoice {
+  id: string;
+  invoice_number: string;
+  invoice_date: string;
+  tax_month: string; // YYYY-MM (month in which GST is due)
+  quotation_id?: string;
+  quotation_code?: string;
+  client_name: string;
+  client_phone: string;
+  client_email: string;
+  client_gstin: string;
+  client_state: string;
+  agency_state: string;
+  agency_gstin: string;
+  sac_code: string;
+  description: string;
+  taxable_amount: number;
+  gst_rate: number; // 5, 12, 18
+  tax_mode: 'cgst_sgst' | 'igst';
+  cgst_amount: number;
+  sgst_amount: number;
+  igst_amount: number;
+  total_tax: number;
+  grand_total: number;
+  payment_status: 'unpaid' | 'partial' | 'paid';
+  gst_filing_status: 'pending' | 'paid_and_filed';
+  gst_paid_date?: string;
+  notes: string;
   created_at: string;
   updated_at: string;
 }

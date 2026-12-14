@@ -19,6 +19,11 @@ import {
   CreditCard,
   HardDrive,
   Download,
+  TrendingUp,
+  CheckCircle2,
+  BookOpen,
+  Receipt,
+  MessageCircle,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useBranding } from '../context/BrandingContext';
@@ -83,6 +88,11 @@ export const Layout: React.FC = () => {
       show: isAdmin || perms.can_create_quotations,
     },
     { to: '/supertravelagency/quotations', label: 'Quotation History', icon: History, show: true },
+    { to: '/supertravelagency/itineraries', label: 'Custom Itineraries', icon: BookOpen, show: true },
+    { to: '/supertravelagency/confirmations', label: 'Hotel & Driver Dispatch', icon: CheckCircle2, show: true },
+    { to: '/supertravelagency/revenue', label: 'Revenue & Staff Incentives', icon: TrendingUp, show: true },
+    { to: '/supertravelagency/gst-invoices', label: 'GST Invoices & Tax Due', icon: Receipt, show: true },
+    { to: '/supertravelagency/whatsapp', label: 'WhatsApp Integration', icon: MessageCircle, show: true },
     { to: '/supertravelagency/destinations', label: 'Destinations', icon: MapPin, show: true },
     { to: '/supertravelagency/hotels', label: 'Hotels', icon: Building2, show: true },
     { to: '/supertravelagency/vehicles', label: 'Vehicles', icon: Car, show: true },

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Image as ImageIcon, Save, Trash2, Upload } from 'lucide-react';
+import { PdfTemplateSelector } from '../components/PdfTemplateSelector';
 import { apiRequest } from '../lib/api';
 import { useBranding } from '../context/BrandingContext';
 import { useToast } from '../context/ToastContext';
@@ -231,6 +232,15 @@ export const BrandingSettingsPage: React.FC = () => {
             <input
               value={form.gst_or_reg_no}
               onChange={(e) => setForm({ ...form, gst_or_reg_no: e.target.value })}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm uppercase"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">Agency State (For CGST/SGST vs IGST)</label>
+            <input
+              value={form.agency_state || ''}
+              onChange={(e) => setForm({ ...form, agency_state: e.target.value })}
+              placeholder="e.g. West Bengal, Delhi, Maharashtra"
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
             />
           </div>
@@ -246,9 +256,25 @@ export const BrandingSettingsPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Default Quotation PDF Template Picker (24 Templates) */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-4">
+        <div>
+          <h2 className="text-base font-bold text-slate-900">
+            3. Default Quotation PDF Design (24 Premium Templates)
+          </h2>
+          <p className="text-xs text-slate-500">
+            Choose your agency&rsquo;s default PDF template. You can still switch among all 24 templates per quotation.
+          </p>
+        </div>
+        <PdfTemplateSelector
+          value={form.default_pdf_template || 'classic-teal'}
+          onChange={(tplId) => setForm({ ...form, default_pdf_template: tplId })}
+        />
+      </div>
+
       {/* PDF Templates */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-4">
-        <h2 className="text-base font-bold text-slate-900">3. Default Quotation PDF Text</h2>
+        <h2 className="text-base font-bold text-slate-900">4. Default Quotation PDF Text</h2>
         <div>
           <label className="block text-xs font-semibold text-slate-600 mb-1">PDF Footer Note</label>
           <input

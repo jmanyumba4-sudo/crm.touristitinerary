@@ -15,13 +15,19 @@ import {
 import {
   crmGetInquiry,
   crmGetQuotation,
+  crmGetWhatsAppConfig,
+  crmListCustomItineraries,
   crmListDestinations,
   crmListHotels,
   crmListInquiries,
   crmListPricingRules,
   crmListVehicles,
+  crmSaveCustomItinerary,
   crmSaveQuotation,
 } from '../lib/workspaceStore';
+import { apiRequest } from '../lib/api';
+import { PdfTemplateSelector } from '../components/PdfTemplateSelector';
+import { dispatchWhatsAppMessage } from '../lib/whatsapp';
 import { getUniqueTourVisuals } from '../lib/destinationImages';
 import { generateDraftItinerary } from '../lib/itinerary';
 import { generateQuotationPdf } from '../lib/pdfGenerator';
@@ -36,6 +42,7 @@ import { useAuth } from '../context/AuthContext';
 import { useBranding } from '../context/BrandingContext';
 import { useToast } from '../context/ToastContext';
 import type {
+  AuthUser,
   Destination,
   ExtraChargeLine,
   Hotel,
@@ -47,14 +54,17 @@ import type {
   PricingRule,
   Quotation,
   QuotationStatus,
+  SavedCustomItinerary,
   Vehicle,
   VehicleBookingLine,
+  WhatsAppIntegrationConfig,
 } from '../types';
 
 export const QuotationGeneratorPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialInquiryId = searchParams.get('inquiryId') || '';
   const initialQuotationId = searchParams.get('quotationId') || '';
+  const initialCustomItineraryId = searchParams.get('customItineraryId') || '';
 
   const { user } = useAuth();
   const { branding } = useBranding();
@@ -115,35 +125,75 @@ export const QuotationGeneratorPage: React.FC = () => {
   const [editingStatus, setEditingStatus] = useState<QuotationStatus>('sent');
   const [loadingEditQuote, setLoadingEditQuote] = useState(Boolean(initialQuotationId));
   const [includeDestinationImages, setIncludeDestinationImages] = useState(true);
+  const [selectedPdfTemplate, setSelectedPdfTemplate] = useState(
+    branding.default_pdf_template || 'classic-teal'
+  );
+  const [customItineraries, setCustomItineraries] = useState<SavedCustomItinerary[]>([]);
+  const [staffList, setStaffList] = useState<AuthUser[]>([]);
+  const [assignedStaffId, setAssignedStaffId] = useState(user?.id || '');
+  const [waConfig, setWaConfig] = useState<WhatsAppIntegrationConfig | null>(null);
 
   useEffect(() => {
     if (initialQuotationId) return;
     setInclusions((prev) => prev || branding.default_inclusions || '');
     setExclusions((prev) => prev || branding.default_exclusions || '');
     setTerms((prev) => prev || branding.terms_and_conditions || '');
+    setSelectedPdfTemplate((prev) => prev || branding.default_pdf_template || 'classic-teal');
   }, [branding, initialQuotationId]);
+
+  const applySavedCustomItinerary = (tpl: SavedCustomItinerary) => {
+    setSelectedDestNames(
+      tpl.destinations_text
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    );
+    setNights(tpl.nights);
+    setDays(tpl.days);
+    setItinerary(tpl.days_plan || []);
+    if (tpl.inclusions) setInclusions(tpl.inclusions);
+    if (tpl.exclusions) setExclusions(tpl.exclusions);
+    showToast(`Loaded saved itinerary: ${tpl.title}`);
+  };
 
   useEffect(() => {
     if (!user) return;
+    setAssignedStaffId((prev) => prev || user.id);
     Promise.all([
       crmListInquiries(user, { limit: 50 }),
       crmListDestinations(user, { activeOnly: true }),
       crmListHotels(user, { activeOnly: true }),
       crmListVehicles(user, { activeOnly: true }),
       crmListPricingRules(user),
+      crmListCustomItineraries(user),
+      crmGetWhatsAppConfig(user),
     ])
-      .then(([inqRes, destRes, hotelRes, vehRes, ruleRes]) => {
+      .then(([inqRes, destRes, hotelRes, vehRes, ruleRes, itinList, waCfg]) => {
         setInquiries(inqRes.inquiries);
         setDestinations(destRes.destinations);
         setHotelsCatalog(hotelRes.hotels);
         setVehiclesCatalog(vehRes.vehicles);
         setPricingRules(ruleRes.rules.filter((r) => r.is_active === 1));
+        setCustomItineraries(itinList);
+        setWaConfig(waCfg);
+        if (initialCustomItineraryId) {
+          const foundItin = itinList.find((x) => x.id === initialCustomItineraryId);
+          if (foundItin) applySavedCustomItinerary(foundItin);
+        }
       })
       .catch((err) => {
         showToast(err instanceof Error ? err.message : 'Failed to load catalog', 'error');
       })
       .finally(() => setLoadingCatalog(false));
-  }, [user, showToast]);
+
+    if (user.role === 'admin') {
+      apiRequest<{ users: AuthUser[] }>('/api/users')
+        .then((res) => setStaffList(res.users || [user]))
+        .catch(() => setStaffList([user]));
+    } else {
+      setStaffList([user]);
+    }
+  }, [user, showToast]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Populate from Inquiry when selected or passed via URL
   const loadInquiryIntoForm = (inq: Inquiry) => {
@@ -216,6 +266,8 @@ export const QuotationGeneratorPage: React.FC = () => {
         setExclusions(qtn.exclusions || '');
         setTerms(qtn.terms_and_conditions || '');
         setInternalNotes(qtn.internal_notes || '');
+        if (qtn.pdf_template) setSelectedPdfTemplate(qtn.pdf_template);
+        if (qtn.assigned_staff_id) setAssignedStaffId(qtn.assigned_staff_id);
 
         try {
           const parsedHotels = JSON.parse(qtn.hotel_summary_json || '[]');
@@ -498,6 +550,7 @@ export const QuotationGeneratorPage: React.FC = () => {
     bookingInstructions: branding.booking_instructions || '',
     includeDestinationImages,
     destinationVisuals: selectedVisuals,
+    templateId: selectedPdfTemplate,
   });
 
   const currentPricingInput: PricingInput = useMemo(
@@ -575,6 +628,10 @@ export const QuotationGeneratorPage: React.FC = () => {
         per_person_price: pricingBreakdown.perPersonPrice,
         status: mode === 'update' ? editingStatus : 'sent',
         internal_notes: internalNotes,
+        pdf_template: selectedPdfTemplate,
+        assigned_staff_id: assignedStaffId || user?.id,
+        assigned_staff_name:
+          staffList.find((s) => s.id === assignedStaffId)?.full_name || user?.full_name || '',
       };
 
       const isUpdating = mode === 'update' && Boolean(editingQuotationId);
@@ -707,14 +764,36 @@ export const QuotationGeneratorPage: React.FC = () => {
             >
               <Download className="w-3.5 h-3.5" /> Re-download PDF
             </button>
-            <a
-              href={whatsappShareUrl}
-              target="_blank"
-              rel="noreferrer"
+            <button
+              type="button"
+              onClick={async () => {
+                if (!user || !waConfig) {
+                  window.open(whatsappShareUrl, '_blank', 'noopener,noreferrer');
+                  return;
+                }
+                const msg = `Hello ${clientName}, please find attached your tour quotation (${lastSavedQuote.quotation_code}) for ${selectedDestNames.join(', ')} (${nights}N/${days}D, ${startDate} to ${endDate}) totalling ${formatINR(pricingBreakdown.finalPackagePrice)}. Let us know for any changes!`;
+                const res = await dispatchWhatsAppMessage({
+                  user,
+                  config: waConfig,
+                  recipientType: 'client',
+                  recipientName: clientName,
+                  recipientPhone: whatsapp || phone,
+                  relatedCode: lastSavedQuote.quotation_code,
+                  message: msg,
+                });
+                if (res.ok) showToast('Quotation dispatched to client via WhatsApp!');
+                else showToast(res.error || 'Could not send via WhatsApp', 'error');
+              }}
               className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
             >
-              <MessageCircle className="w-3.5 h-3.5" /> Open WhatsApp Chat
-            </a>
+              <MessageCircle className="w-3.5 h-3.5" /> Send via Connected WhatsApp
+            </button>
+            <Link
+              to="/supertravelagency/confirmations"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+            >
+              Hotel &amp; Driver Dispatch
+            </Link>
           </div>
         </div>
       )}
@@ -1454,7 +1533,52 @@ export const QuotationGeneratorPage: React.FC = () => {
                 <Calendar className="w-4 h-4 text-teal-700" />
                 <h2 className="text-base font-bold text-slate-900">5. Day-Wise Itinerary Builder</h2>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
+                {customItineraries.length > 0 && (
+                  <select
+                    defaultValue=""
+                    onChange={(e) => {
+                      const found = customItineraries.find((x) => x.id === e.target.value);
+                      if (found) applySavedCustomItinerary(found);
+                    }}
+                    className="rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold"
+                  >
+                    <option value="">-- Load Saved Custom Itinerary --</option>
+                    {customItineraries.map((ci) => (
+                      <option key={ci.id} value={ci.id}>
+                        {ci.title} ({ci.nights}N/{ci.days}D)
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!user || itinerary.length === 0) {
+                      showToast('Build or add at least 1 day before saving.', 'error');
+                      return;
+                    }
+                    const defaultTitle = `${nights}N/${days}D ${selectedDestNames.join(' & ') || 'Custom India Tour'}`;
+                    const saved = await crmSaveCustomItinerary(user, {
+                      title: defaultTitle,
+                      destinations_text: selectedDestNames.join(', '),
+                      nights,
+                      days,
+                      category: 'Custom',
+                      suggested_per_person: pricingBreakdown.perPersonPrice || 0,
+                      highlights: `${hotelsCatalog.length ? 'Hotels & ' : ''}Custom Day Plan`,
+                      days_plan: itinerary,
+                      inclusions,
+                      exclusions,
+                      notes: internalNotes,
+                    });
+                    setCustomItineraries((prev) => [saved, ...prev]);
+                    showToast(`Saved "${saved.title}" to Custom Itineraries library!`);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-800 hover:bg-indigo-100"
+                >
+                  Save to Custom Library
+                </button>
                 <button
                   type="button"
                   onClick={handleRegenerateItinerary}
@@ -1756,6 +1880,35 @@ export const QuotationGeneratorPage: React.FC = () => {
                   {formatINR(pricingBreakdown.perPersonPrice)}
                 </span>
               </div>
+            </div>
+
+            {/* Assigned Sales Staff (for Monthly Revenue & Incentive Share) */}
+            {staffList.length > 0 && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Assigned Staff (Revenue &amp; Incentive Attribution)
+                </label>
+                <select
+                  value={assignedStaffId}
+                  onChange={(e) => setAssignedStaffId(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
+                >
+                  {staffList.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.full_name} ({s.role})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {/* 24+ Selectable PDF Templates */}
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2">
+              <PdfTemplateSelector
+                compact
+                value={selectedPdfTemplate}
+                onChange={(tplId) => setSelectedPdfTemplate(tplId)}
+              />
             </div>
 
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">

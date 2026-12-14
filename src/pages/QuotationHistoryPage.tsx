@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Download, Edit3, FilePlus2, Search, Trash2 } from 'lucide-react';
+import { CheckCircle2, Download, Edit3, FilePlus2, Receipt, Search, Trash2 } from 'lucide-react';
+import { PDF_TEMPLATES } from '../lib/pdfTemplates';
 import {
   crmDeleteQuotation,
   crmGetQuotation,
@@ -30,6 +31,7 @@ export const QuotationHistoryPage: React.FC = () => {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [downloadTemplateId, setDownloadTemplateId] = useState<string>('');
 
   const isAdmin = user?.role === 'admin';
   const canEditQuote = isAdmin || user?.permissions.can_create_quotations;
@@ -64,7 +66,11 @@ export const QuotationHistoryPage: React.FC = () => {
     if (!user) return;
     try {
       await crmUpdateQuotationStatus(user, id, newStatus);
-      showToast(`Quotation status updated to ${newStatus}.`);
+      showToast(
+        newStatus === 'confirmed'
+          ? 'Tour Confirmed! Open Hotel & Driver Dispatch to send dated confirmation messages.'
+          : `Quotation status updated to ${newStatus}.`
+      );
       load();
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Status update failed', 'error');
@@ -103,6 +109,7 @@ export const QuotationHistoryPage: React.FC = () => {
           termsAndConditions: qtn.terms_and_conditions,
           bookingInstructions: branding.booking_instructions || '',
           includeDestinationImages: true,
+          templateId: downloadTemplateId || qtn.pdf_template || branding.default_pdf_template || 'classic-teal',
         },
         branding
       );
@@ -140,6 +147,24 @@ export const QuotationHistoryPage: React.FC = () => {
           <FilePlus2 className="w-4 h-4" />
           New Quotation
         </Link>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-teal-200 bg-teal-50/60 px-4 py-2.5 text-xs">
+        <span className="font-semibold text-teal-900">
+          Re-download PDF Style (24 Templates Available):
+        </span>
+        <select
+          value={downloadTemplateId}
+          onChange={(e) => setDownloadTemplateId(e.target.value)}
+          className="rounded-lg border border-teal-300 bg-white px-2.5 py-1 text-xs font-semibold"
+        >
+          <option value="">Use Quotation&rsquo;s Saved Template</option>
+          {PDF_TEMPLATES.map((t) => (
+            <option key={t.id} value={t.id}>
+              #{t.number} {t.name} ({t.category})
+            </option>
+          ))}
+        </select>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
@@ -262,10 +287,28 @@ export const QuotationHistoryPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleDownloadPdf(qtn.id)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-800 hover:bg-teal-100"
+                        className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-800 hover:bg-teal-100 mr-1"
                       >
                         <Download className="w-3.5 h-3.5" /> PDF
                       </button>
+                      {qtn.status === 'confirmed' && (
+                        <>
+                          <Link
+                            to="/supertravelagency/confirmations"
+                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 mr-1"
+                            title="Send Hotel & Driver Booking Confirmations"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" /> Dispatch
+                          </Link>
+                          <Link
+                            to={`/supertravelagency/gst-invoices?quotationId=${qtn.id}`}
+                            className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2 py-1 text-xs font-semibold text-indigo-800 hover:bg-indigo-100"
+                            title="Generate GST Invoice"
+                          >
+                            <Receipt className="w-3.5 h-3.5" /> GST
+                          </Link>
+                        </>
+                      )}
                       {isAdmin && (
                         <button
                           type="button"
