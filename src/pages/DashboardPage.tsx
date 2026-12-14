@@ -358,6 +358,149 @@ export const DashboardPage: React.FC = () => {
                 </div>
               </Link>
             </div>
+
+            {/* Interactive SVG Charts & Analytics Strip */}
+            {(() => {
+              const months6: Array<{ ym: string; label: string; quoted: number; confirmedVal: number; count: number }> = [];
+              const base = new Date();
+              for (let m = 5; m >= 0; m--) {
+                const dt = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth() - m, 1));
+                const ym = dt.toISOString().slice(0, 7);
+                const label = dt.toLocaleDateString('en-IN', { month: 'short', timeZone: 'UTC' });
+                months6.push({ ym, label, quoted: 0, confirmedVal: 0, count: 0 });
+              }
+              for (const q of allQuotes) {
+                const ym = (q.quotation_date || q.created_at || '').slice(0, 7);
+                const bucket = months6.find((b) => b.ym === ym);
+                if (!bucket) continue;
+                bucket.count += 1;
+                bucket.quoted += Number(q.quoted_package_price || 0);
+                if (q.status === 'confirmed') bucket.confirmedVal += Number(q.quoted_package_price || 0);
+              }
+              const maxVal = Math.max(1, ...months6.map((b) => Math.max(b.quoted, b.confirmedVal)));
+              const trendPts = months6
+                .map((b, idx) => {
+                  const cx = 30 + idx * 54;
+                  const cy = 108 - Math.round((b.confirmedVal / maxVal) * 88);
+                  return `${cx},${cy}`;
+                })
+                .join(' ');
+
+              const totalPipeline = Math.max(
+                1,
+                data.kpis.confirmedBookings +
+                  data.kpis.quotedInquiries +
+                  data.kpis.pendingInquiries +
+                  data.kpis.cancelledInquiries
+              );
+              const convPct = data.kpis.totalInquiries
+                ? Math.round((data.kpis.confirmedBookings / data.kpis.totalInquiries) * 100)
+                : 0;
+              const r = 42;
+              const circ = 2 * Math.PI * r;
+              const segs = [
+                { label: 'Confirmed', count: data.kpis.confirmedBookings, color: '#059669' },
+                { label: 'Quoted', count: data.kpis.quotedInquiries, color: '#0284c7' },
+                { label: 'Pending', count: data.kpis.pendingInquiries, color: '#d97706' },
+                { label: 'Cancelled', count: data.kpis.cancelledInquiries, color: '#e11d48' },
+              ];
+              let offsetAcc = 0;
+
+              return (
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                  <div className="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h2 className="text-sm font-bold text-slate-900">
+                          6-Month Quoted Pipeline vs Confirmed Revenue
+                        </h2>
+                        <p className="text-[11px] text-slate-500">
+                          Light bar: Total Quoted &bull; Teal bar &amp; trend line: Confirmed Revenue
+                        </p>
+                      </div>
+                      <Link
+                        to="/supertravelagency/revenue"
+                        className="text-xs font-bold text-teal-700 hover:underline"
+                      >
+                        Full Revenue Report &rarr;
+                      </Link>
+                    </div>
+                    <svg viewBox="0 0 340 132" className="w-full h-40">
+                      <line x1="12" y1="108" x2="328" y2="108" stroke="#e2e8f0" strokeWidth="1" />
+                      {months6.map((b, idx) => {
+                        const qH = Math.max(4, Math.round((b.quoted / maxVal) * 88));
+                        const cH = Math.max(b.confirmedVal > 0 ? 5 : 2, Math.round((b.confirmedVal / maxVal) * 88));
+                        const xBase = 20 + idx * 54;
+                        return (
+                          <g key={b.ym}>
+                            <title>{`${b.ym}: Quoted ${formatINR(b.quoted)} | Confirmed ${formatINR(b.confirmedVal)} (${b.count} quotes)`}</title>
+                            <rect x={xBase} y={108 - qH} width="12" height={qH} rx="3" fill="#cbd5e1" />
+                            <rect x={xBase + 14} y={108 - cH} width="14" height={cH} rx="3" fill="#0f766e" />
+                            <text x={xBase + 13} y="124" fontSize="9.5" textAnchor="middle" fill="#475569" fontWeight="600">
+                              {b.label}
+                            </text>
+                          </g>
+                        );
+                      })}
+                      <polyline fill="none" stroke="#14b8a6" strokeWidth="2.2" points={trendPts} />
+                    </svg>
+                  </div>
+
+                  <div className="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-3">
+                    <div>
+                      <h2 className="text-sm font-bold text-slate-900">Inquiry Conversion Funnel</h2>
+                      <p className="text-[11px] text-slate-500">
+                        Live booking closure breakdown across your agency
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-between gap-4">
+                      <svg viewBox="0 0 110 110" className="w-32 h-32 shrink-0">
+                        <circle cx="55" cy="55" r={r} fill="transparent" stroke="#f1f5f9" strokeWidth="14" />
+                        {segs.map((seg) => {
+                          const len = (seg.count / totalPipeline) * circ;
+                          const dashOffset = -offsetAcc;
+                          offsetAcc += len;
+                          return (
+                            <circle
+                              key={seg.label}
+                              cx="55"
+                              cy="55"
+                              r={r}
+                              fill="transparent"
+                              stroke={seg.color}
+                              strokeWidth="14"
+                              strokeDasharray={`${len.toFixed(2)} ${circ.toFixed(2)}`}
+                              strokeDashoffset={dashOffset.toFixed(2)}
+                              transform="rotate(-90 55 55)"
+                            />
+                          );
+                        })}
+                        <text x="55" y="53" textAnchor="middle" fontSize="15" fontWeight="800" fill="#0f172a">
+                          {convPct}%
+                        </text>
+                        <text x="55" y="65" textAnchor="middle" fontSize="8" fontWeight="600" fill="#64748b">
+                          Confirmed
+                        </text>
+                      </svg>
+                      <div className="flex-1 space-y-2 text-xs">
+                        {segs.map((seg) => (
+                          <div key={seg.label} className="flex items-center justify-between">
+                            <span className="flex items-center gap-2 text-slate-700">
+                              <span
+                                className="inline-block w-2.5 h-2.5 rounded-full"
+                                style={{ backgroundColor: seg.color }}
+                              />
+                              {seg.label}
+                            </span>
+                            <span className="font-bold text-slate-900">{seg.count}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         );
       })()}
@@ -494,21 +637,38 @@ export const DashboardPage: React.FC = () => {
               Destination analytics appear once quotations are saved.
             </p>
           ) : (
-            <div className="space-y-2.5">
-              {data.destinationReport.map((item) => (
-                <div
-                  key={item.destination}
-                  className="flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-2.5 text-sm"
-                >
-                  <div>
-                    <p className="font-semibold text-slate-800">{item.destination}</p>
-                    <p className="text-xs text-slate-500">
-                      {item.quotations} quotation(s) • {item.confirmed} confirmed
-                    </p>
-                  </div>
-                  <p className="font-bold text-teal-800">{formatINR(item.totalValue)}</p>
-                </div>
-              ))}
+            <div className="space-y-3">
+              {(() => {
+                const maxDestVal = Math.max(
+                  1,
+                  ...data.destinationReport.map((d) => Number(d.totalValue || 0))
+                );
+                return data.destinationReport.map((item) => {
+                  const pct = Math.max(8, Math.round((Number(item.totalValue || 0) / maxDestVal) * 100));
+                  return (
+                    <div
+                      key={item.destination}
+                      className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-sm space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="font-semibold text-slate-800">{item.destination}</p>
+                          <p className="text-xs text-slate-500">
+                            {item.quotations} quotation(s) • {item.confirmed} confirmed
+                          </p>
+                        </div>
+                        <p className="font-bold text-teal-800">{formatINR(item.totalValue)}</p>
+                      </div>
+                      <div className="h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-teal-600"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                });
+              })()}
             </div>
           )}
         </div>
