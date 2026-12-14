@@ -1,8 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Building2, ChevronDown, LogIn, MapPin, Menu, X } from 'lucide-react';
-import { DESTINATIONS_CATALOG } from './destinationsCatalog';
+import { Menu, X } from 'lucide-react';
+import { FEATURE_NAV_ITEMS } from './landingNavigation';
 import { SuperTravelLogo } from './logo';
+import { CrmActionLink } from './CrmActionLink';
 
 interface LandingHeaderProps {
   canInstall?: boolean;
@@ -11,244 +12,190 @@ interface LandingHeaderProps {
 
 export const LandingHeader: React.FC<LandingHeaderProps> = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [destMenuOpen, setDestMenuOpen] = useState(false);
-  const [mobileDestOpen, setMobileDestOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleOutside = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setDestMenuOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
-  }, []);
+  const [mobileFeaturesOpen, setMobileFeaturesOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6 lg:px-8">
-        <Link to="/" className="shrink-0 focus:outline-none" aria-label="Super Tourist Place Home">
+    <header className="sticky top-0 z-40 w-full border-b border-[#E6DFD2]/80 bg-[#FBF8F3]/95 text-[#10282B] backdrop-blur-sm">
+      <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-5 py-2.5 sm:px-8">
+        <Link
+          to="/"
+          className="shrink-0 no-underline focus:outline-none"
+          aria-label="Super Tourist Place — Super Travel CRM Home"
+        >
           <SuperTravelLogo height={44} variant="light" />
         </Link>
 
-        <nav className="hidden items-center gap-5 lg:flex" aria-label="Primary Navigation">
-          <div className="relative" ref={menuRef}>
-            <button
-              type="button"
-              onClick={() => setDestMenuOpen((prev) => !prev)}
-              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-slate-700 transition hover:bg-teal-50 hover:text-teal-800"
-              aria-expanded={destMenuOpen}
+        {/* Desktop navigation */}
+        <nav
+          className="hidden flex-wrap items-center gap-6 text-[15px] font-medium md:flex"
+          aria-label="Primary Navigation"
+        >
+          <div className="landing-dd">
+            <Link
+              to="/#features"
+              className="inline-flex items-center py-2.5 text-[#10282B] no-underline transition hover:text-[#0B6B6A]"
             >
-              India Destinations
-              <ChevronDown
-                className={`h-4 w-4 transition ${destMenuOpen ? 'rotate-180 text-teal-700' : ''}`}
-              />
-            </button>
-
-            {destMenuOpen && (
-              <div className="fixed left-1/2 top-16 z-50 w-[92vw] max-w-4xl -translate-x-1/2 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl">
-                <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-3">
-                  <div>
-                    <p className="text-sm font-extrabold text-slate-900">
-                      All-India Tourist Destination Guides
-                    </p>
-                    <p className="text-xs text-slate-500">
-                      Select any circuit heading below to view all covered tourist places inside that page.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setDestMenuOpen(false)}
-                    className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100"
-                  >
-                    Close
-                  </button>
-                </div>
-
-                <div className="grid max-h-[65vh] grid-cols-1 gap-2.5 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
-                  {DESTINATIONS_CATALOG.map((circuit) => (
-                    <Link
-                      key={circuit.slug}
-                      to={`/destinations/${circuit.slug}`}
-                      onClick={() => setDestMenuOpen(false)}
-                      className="group flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/80 px-3.5 py-3 transition hover:border-teal-300 hover:bg-teal-50"
-                    >
-                      <div className="min-w-0">
-                        <span className="block truncate text-xs font-extrabold text-slate-900 group-hover:text-teal-800">
-                          {circuit.name}
-                        </span>
-                        <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
-                          <MapPin className="h-3 w-3 shrink-0 text-teal-600" />
-                          {circuit.stateOrArea}
-                        </span>
-                      </div>
-                      <span className="shrink-0 text-xs font-bold text-slate-400 group-hover:text-teal-700">
-                        &rarr;
-                      </span>
-                    </Link>
-                  ))}
-                </div>
+              Features
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#10282B"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className="ml-1 inline-block"
+              >
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </Link>
+            <div className="landing-dd-menu">
+              <div className="landing-dd-in">
+                {FEATURE_NAV_ITEMS.map((item) => (
+                  <Link key={item.slug} to={item.to}>
+                    {item.title}
+                  </Link>
+                ))}
               </div>
-            )}
+            </div>
           </div>
 
           <Link
-            to="/crm-benefits"
-            className="text-sm font-medium text-slate-600 transition hover:text-teal-700"
+            to="/how-it-works"
+            className="text-[#10282B] no-underline transition hover:text-[#0B6B6A]"
           >
-            CRM Benefits
+            How it works
           </Link>
           <Link
-            to="/agency-onboarding"
-            className="text-sm font-medium text-slate-600 transition hover:text-teal-700"
-          >
-            Agency Onboarding
-          </Link>
-          <a
-            href="/#pricing"
-            className="text-sm font-medium text-slate-600 transition hover:text-teal-700"
+            to="/#pricing"
+            className="text-[#10282B] no-underline transition hover:text-[#0B6B6A]"
           >
             Pricing
-          </a>
+          </Link>
+          <Link
+            to="/#faq"
+            className="text-[#10282B] no-underline transition hover:text-[#0B6B6A]"
+          >
+            FAQ
+          </Link>
           <Link
             to="/founder"
-            className="text-sm font-medium text-slate-600 transition hover:text-teal-700"
+            className="text-[#10282B] no-underline transition hover:text-[#0B6B6A]"
           >
             Founder
           </Link>
-          <Link
-            to="/contact"
-            className="text-sm font-medium text-slate-600 transition hover:text-teal-700"
+          <CrmActionLink
+            to="/login"
+            className="text-[#10282B] no-underline transition hover:text-[#0B6B6A]"
           >
-            Contact
-          </Link>
-          <a
-            href="/#faqs"
-            className="text-sm font-medium text-slate-600 transition hover:text-teal-700"
+            Login
+          </CrmActionLink>
+          <CrmActionLink
+            to="/login?tab=register"
+            className="rounded-[10px] bg-[#0B6B6A] px-5 py-2.5 font-semibold text-white no-underline shadow-sm transition hover:bg-[#08504F] hover:text-white"
           >
-            FAQs
-          </a>
+            Start free trial
+          </CrmActionLink>
         </nav>
 
-        <div className="hidden items-center gap-2.5 sm:flex">
-          <Link
-            to="/login?tab=register"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-3.5 py-2 text-xs font-semibold text-teal-800 transition hover:bg-teal-100"
-          >
-            <Building2 className="h-3.5 w-3.5" />
-            1-Month Free Trial
-          </Link>
-
-          <Link
-            to="/login"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-teal-800"
-          >
-            <LogIn className="h-3.5 w-3.5" />
-            CRM Login
-          </Link>
-        </div>
-
+        {/* Mobile menu button */}
         <button
           type="button"
           onClick={() => setMobileOpen((prev) => !prev)}
-          className="inline-flex items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-700 lg:hidden"
+          className="inline-flex items-center justify-center rounded-[10px] border border-[#E6DFD2] bg-white p-2 text-[#10282B] md:hidden"
           aria-label="Toggle Menu"
+          aria-expanded={mobileOpen}
         >
           {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
       </div>
 
+      {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="max-h-[80vh] overflow-y-auto border-t border-slate-200 bg-white px-4 py-4 lg:hidden">
-          <nav className="flex flex-col gap-2" aria-label="Mobile Navigation">
+        <div className="border-t border-[#E6DFD2] bg-white px-5 py-4 md:hidden">
+          <nav className="flex flex-col gap-2 text-[15px]" aria-label="Mobile Navigation">
             <button
               type="button"
-              onClick={() => setMobileDestOpen((prev) => !prev)}
-              className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-left text-sm font-semibold text-slate-800"
+              onClick={() => setMobileFeaturesOpen((prev) => !prev)}
+              className="flex items-center justify-between rounded-[10px] bg-[#FBF8F3] px-3 py-2.5 text-left font-semibold text-[#10282B]"
             >
-              <span>India Destinations</span>
-              <ChevronDown className={`h-4 w-4 ${mobileDestOpen ? 'rotate-180' : ''}`} />
+              <span>Features</span>
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#10282B"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className={`transition ${mobileFeaturesOpen ? 'rotate-180' : ''}`}
+                aria-hidden="true"
+              >
+                <path d="M6 9l6 6 6-6" />
+              </svg>
             </button>
 
-            {mobileDestOpen && (
-              <div className="grid grid-cols-1 gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-2.5">
-                {DESTINATIONS_CATALOG.map((circuit) => (
+            {mobileFeaturesOpen && (
+              <div className="flex flex-col gap-1 rounded-[12px] border border-[#E6DFD2] bg-[#FBF8F3] p-2">
+                {FEATURE_NAV_ITEMS.map((item) => (
                   <Link
-                    key={circuit.slug}
-                    to={`/destinations/${circuit.slug}`}
+                    key={item.slug}
+                    to={item.to}
                     onClick={() => setMobileOpen(false)}
-                    className="flex items-center justify-between rounded-lg bg-white px-3 py-2 text-xs font-bold text-slate-800 hover:bg-teal-50 hover:text-teal-800"
+                    className="rounded-[8px] px-3 py-2 text-[14px] text-[#10282B] no-underline hover:bg-[#E3EFEE]"
                   >
-                    <span>{circuit.name}</span>
-                    <span className="text-teal-700">&rarr;</span>
+                    {item.title}
                   </Link>
                 ))}
               </div>
             )}
 
             <Link
-              to="/crm-benefits"
+              to="/how-it-works"
               onClick={() => setMobileOpen(false)}
-              className="rounded-lg px-2 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="rounded-[8px] px-3 py-2 text-[#10282B] no-underline hover:bg-[#E3EFEE]"
             >
-              CRM Benefits
+              How it works
             </Link>
             <Link
-              to="/agency-onboarding"
+              to="/#pricing"
               onClick={() => setMobileOpen(false)}
-              className="rounded-lg px-2 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="rounded-[8px] px-3 py-2 text-[#10282B] no-underline hover:bg-[#E3EFEE]"
             >
-              Agency Onboarding
+              Pricing
             </Link>
-            <a
-              href="/#pricing"
+            <Link
+              to="/#faq"
               onClick={() => setMobileOpen(false)}
-              className="rounded-lg px-2 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="rounded-[8px] px-3 py-2 text-[#10282B] no-underline hover:bg-[#E3EFEE]"
             >
-              Pricing (1-Month Free Trial)
-            </a>
+              FAQ
+            </Link>
             <Link
               to="/founder"
               onClick={() => setMobileOpen(false)}
-              className="rounded-lg px-2 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="rounded-[8px] px-3 py-2 text-[#10282B] no-underline hover:bg-[#E3EFEE]"
             >
-              Founder (Tafazzul Aman)
+              Founder
             </Link>
-            <Link
-              to="/contact"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-lg px-2 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              Contact &amp; Plan Activation
-            </Link>
-            <a
-              href="/#faqs"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-lg px-2 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              FAQs
-            </a>
-          </nav>
-
-          <div className="mt-4 flex flex-col gap-2 border-t border-slate-100 pt-3">
-            <Link
-              to="/login?tab=register"
-              onClick={() => setMobileOpen(false)}
-              className="inline-flex items-center justify-center gap-2 rounded-lg border border-teal-200 bg-teal-50 px-4 py-2.5 text-xs font-semibold text-teal-800"
-            >
-              <Building2 className="h-4 w-4" />
-              Start 1-Month Free Trial
-            </Link>
-            <Link
+            <CrmActionLink
               to="/login"
               onClick={() => setMobileOpen(false)}
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-teal-700 px-4 py-2.5 text-xs font-semibold text-white"
+              className="rounded-[8px] px-3 py-2 font-medium text-[#10282B] no-underline hover:bg-[#E3EFEE]"
             >
-              <LogIn className="h-4 w-4" />
-              Login to Super Travel Agency CRM
-            </Link>
-          </div>
+              Login
+            </CrmActionLink>
+            <CrmActionLink
+              to="/login?tab=register"
+              onClick={() => setMobileOpen(false)}
+              className="mt-1 rounded-[10px] bg-[#0B6B6A] px-5 py-3 text-center font-semibold text-white no-underline"
+            >
+              Start free trial
+            </CrmActionLink>
+          </nav>
         </div>
       )}
     </header>

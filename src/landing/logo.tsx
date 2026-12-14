@@ -18,11 +18,11 @@ export const SuperTravelLogo: React.FC<SuperTouristLogoProps> = ({
       <img
         src="/images/super-tourist-place-logo.png"
         alt="Super Tourist Place — Discover More. Travel Better."
-        width={126}
-        height={42}
+        width={144}
+        height={48}
         style={{ height: `${height}px`, width: 'auto' }}
         decoding="async"
-        className="object-contain"
+        className={`object-contain ${variant === 'light' ? 'mix-blend-multiply' : ''}`}
       />
     </div>
   );

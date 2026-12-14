@@ -27,6 +27,12 @@ const TermsConditionsPage = lazy(() =>
 const ContactPage = lazy(() =>
   import('./pages/ContactPage').then((m) => ({ default: m.ContactPage }))
 );
+const HowItWorksPage = lazy(() =>
+  import('./pages/HowItWorksPage').then((m) => ({ default: m.HowItWorksPage }))
+);
+const FeatureDetailPage = lazy(() =>
+  import('./pages/FeatureDetailPage').then((m) => ({ default: m.FeatureDetailPage }))
+);
 const Layout = lazy(() => import('./components/Layout').then((m) => ({ default: m.Layout })));
 const LoginPage = lazy(() =>
   import('./pages/LoginPage').then((m) => ({ default: m.LoginPage }))
@@ -159,6 +165,8 @@ export const App: React.FC = () => {
                   }
                 />
                 <Route path="/destinations/:slug" element={<DestinationGuidePage />} />
+                <Route path="/how-it-works" element={<HowItWorksPage />} />
+                <Route path="/features/:slug" element={<FeatureDetailPage />} />
                 <Route path="/crm-benefits" element={<CrmBenefitsPage />} />
                 <Route path="/agency-onboarding" element={<AgencyOnboardingPage />} />
                 <Route path="/founder" element={<FounderPage />} />
