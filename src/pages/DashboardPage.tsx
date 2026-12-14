@@ -18,6 +18,7 @@ import {
   Receipt,
   MessageCircle,
   BookOpen,
+  Palette,
 } from 'lucide-react';
 import { crmGetDashboard, crmListQuotations } from '../lib/workspaceStore';
 import { formatINR } from '../lib/pricing';
@@ -305,7 +306,17 @@ export const DashboardPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+              <Link
+                to="/supertravelagency/templates"
+                className="rounded-xl border border-teal-200 bg-teal-50/60 p-3.5 hover:border-teal-500 transition-colors flex items-center gap-3"
+              >
+                <Palette className="w-5 h-5 text-teal-700 shrink-0" />
+                <div>
+                  <p className="text-xs font-bold text-slate-900">PDF Templates</p>
+                  <p className="text-[11px] text-slate-600">24 itinerary design demos</p>
+                </div>
+              </Link>
               <Link
                 to="/supertravelagency/whatsapp"
                 className="rounded-xl border border-slate-200 bg-white p-3.5 hover:border-teal-400 transition-colors flex items-center gap-3"

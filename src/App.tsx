@@ -88,6 +88,9 @@ const ConfirmedDispatchesPage = lazy(() =>
 const GstInvoicesPage = lazy(() =>
   import('./pages/GstInvoicesPage').then((m) => ({ default: m.GstInvoicesPage }))
 );
+const PdfTemplatesGalleryPage = lazy(() =>
+  import('./pages/PdfTemplatesGalleryPage').then((m) => ({ default: m.PdfTemplatesGalleryPage }))
+);
 
 const RouteFallback: React.FC = () => (
   <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">
@@ -184,6 +187,7 @@ export const App: React.FC = () => {
                   <Route path="plans" element={<PlansPricingPage />} />
                   <Route path="quotations/new" element={<QuotationGeneratorPage />} />
                   <Route path="quotations" element={<QuotationHistoryPage />} />
+                  <Route path="templates" element={<PdfTemplatesGalleryPage />} />
                   <Route path="itineraries" element={<CustomItinerariesPage />} />
                   <Route path="confirmations" element={<ConfirmedDispatchesPage />} />
                   <Route path="revenue" element={<RevenueIncentivesPage />} />

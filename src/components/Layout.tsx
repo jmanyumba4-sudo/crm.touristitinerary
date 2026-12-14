@@ -88,6 +88,7 @@ export const Layout: React.FC = () => {
       show: isAdmin || perms.can_create_quotations,
     },
     { to: '/supertravelagency/quotations', label: 'Quotation History', icon: History, show: true },
+    { to: '/supertravelagency/templates', label: 'PDF Templates (24 Demos)', icon: Palette, show: true },
     { to: '/supertravelagency/itineraries', label: 'Custom Itineraries', icon: BookOpen, show: true },
     { to: '/supertravelagency/confirmations', label: 'Hotel & Driver Dispatch', icon: CheckCircle2, show: true },
     { to: '/supertravelagency/revenue', label: 'Revenue & Staff Incentives', icon: TrendingUp, show: true },

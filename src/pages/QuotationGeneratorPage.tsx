@@ -65,6 +65,7 @@ export const QuotationGeneratorPage: React.FC = () => {
   const initialInquiryId = searchParams.get('inquiryId') || '';
   const initialQuotationId = searchParams.get('quotationId') || '';
   const initialCustomItineraryId = searchParams.get('customItineraryId') || '';
+  const initialTemplateId = searchParams.get('templateId') || '';
 
   const { user } = useAuth();
   const { branding } = useBranding();
@@ -126,7 +127,7 @@ export const QuotationGeneratorPage: React.FC = () => {
   const [loadingEditQuote, setLoadingEditQuote] = useState(Boolean(initialQuotationId));
   const [includeDestinationImages, setIncludeDestinationImages] = useState(true);
   const [selectedPdfTemplate, setSelectedPdfTemplate] = useState(
-    branding.default_pdf_template || 'classic-teal'
+    initialTemplateId || branding.default_pdf_template || 'classic-teal'
   );
   const [customItineraries, setCustomItineraries] = useState<SavedCustomItinerary[]>([]);
   const [staffList, setStaffList] = useState<AuthUser[]>([]);
@@ -138,8 +139,12 @@ export const QuotationGeneratorPage: React.FC = () => {
     setInclusions((prev) => prev || branding.default_inclusions || '');
     setExclusions((prev) => prev || branding.default_exclusions || '');
     setTerms((prev) => prev || branding.terms_and_conditions || '');
-    setSelectedPdfTemplate((prev) => prev || branding.default_pdf_template || 'classic-teal');
-  }, [branding, initialQuotationId]);
+    if (initialTemplateId) {
+      setSelectedPdfTemplate(initialTemplateId);
+    } else if (branding.default_pdf_template) {
+      setSelectedPdfTemplate((prev) => prev || branding.default_pdf_template || 'classic-teal');
+    }
+  }, [branding, initialQuotationId, initialTemplateId]);
 
   const applySavedCustomItinerary = (tpl: SavedCustomItinerary) => {
     setSelectedDestNames(

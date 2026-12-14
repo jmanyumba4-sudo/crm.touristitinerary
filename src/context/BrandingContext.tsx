@@ -26,12 +26,19 @@ const DEFAULT_BRANDING: AgencyBranding = {
 interface BrandingContextValue {
   branding: AgencyBranding;
   refreshBranding: () => Promise<void>;
+  setDefaultPdfTemplate: (templateId: string) => void;
 }
 
 const BrandingContext = createContext<BrandingContextValue>({
   branding: DEFAULT_BRANDING,
   refreshBranding: async () => {},
+  setDefaultPdfTemplate: () => {},
 });
+
+function getSavedTplOverride(companyId?: string): string | undefined {
+  if (!companyId || typeof localStorage === 'undefined') return undefined;
+  return localStorage.getItem(`st_default_pdf_tpl_${companyId}`) || undefined;
+}
 
 export const BrandingProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useAuth();
@@ -42,13 +49,29 @@ export const BrandingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     document.documentElement.style.setProperty('--brand-secondary', b.secondary_color || '#0f172a');
   };
 
+  const setDefaultPdfTemplate = useCallback(
+    (templateId: string) => {
+      if (user?.company_id && typeof localStorage !== 'undefined') {
+        localStorage.setItem(`st_default_pdf_tpl_${user.company_id}`, templateId);
+      }
+      setBranding((prev) => ({ ...prev, default_pdf_template: templateId }));
+    },
+    [user?.company_id]
+  );
+
   const refreshBranding = useCallback(async () => {
     try {
+      const tplOverride = getSavedTplOverride(user?.company_id);
       if (user) {
         const res = await apiRequest<{ branding: AgencyBranding }>('/api/branding');
         if (res.branding) {
-          setBranding(res.branding);
-          applyThemeColors(res.branding);
+          const merged = {
+            ...res.branding,
+            default_pdf_template:
+              tplOverride || res.branding.default_pdf_template || 'classic-teal',
+          };
+          setBranding(merged);
+          applyThemeColors(merged);
         }
       } else {
         const res = await apiRequest<{ branding: Partial<AgencyBranding> }>('/api/branding/public');
@@ -68,7 +91,7 @@ export const BrandingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [refreshBranding]);
 
   return (
-    <BrandingContext.Provider value={{ branding, refreshBranding }}>
+    <BrandingContext.Provider value={{ branding, refreshBranding, setDefaultPdfTemplate }}>
       {children}
     </BrandingContext.Provider>
   );

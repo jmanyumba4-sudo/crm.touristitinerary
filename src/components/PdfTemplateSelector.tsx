@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { CheckCircle2, Palette } from 'lucide-react';
-import { PDF_TEMPLATES, type PdfQuotationTemplate } from '../lib/pdfTemplates';
+import { getTemplateDemoMeta, PDF_TEMPLATES, type PdfQuotationTemplate } from '../lib/pdfTemplates';
 
 interface PdfTemplateSelectorProps {
   value: string;
@@ -30,12 +31,20 @@ export const PdfTemplateSelector: React.FC<PdfTemplateSelectorProps> = ({
   return (
     <div className="space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Palette className="w-4 h-4 text-teal-700" />
-          <span className="text-xs font-bold text-slate-800">
-            Selected PDF Template #{activeTpl.number}:{' '}
-            <span className="text-teal-700">{activeTpl.name}</span>
-          </span>
+        <div className="flex items-center gap-2 flex-wrap justify-between w-full">
+          <div className="flex items-center gap-2">
+            <Palette className="w-4 h-4 text-teal-700" />
+            <span className="text-xs font-bold text-slate-800">
+              PDF Template #{activeTpl.number}:{' '}
+              <span className="text-teal-700">{activeTpl.name}</span>
+            </span>
+          </div>
+          <Link
+            to="/supertravelagency/templates"
+            className="text-[11px] font-bold text-teal-700 hover:underline"
+          >
+            Browse All 24 Demos &rarr;
+          </Link>
         </div>
         <div className="flex flex-wrap gap-1">
           {categories.map((cat) => (
@@ -64,6 +73,7 @@ export const PdfTemplateSelector: React.FC<PdfTemplateSelectorProps> = ({
       >
         {filtered.map((tpl: PdfQuotationTemplate) => {
           const selected = tpl.id === activeTpl.id;
+          const demoMeta = getTemplateDemoMeta(tpl.id);
           return (
             <button
               key={tpl.id}
@@ -75,45 +85,43 @@ export const PdfTemplateSelector: React.FC<PdfTemplateSelectorProps> = ({
                   : 'border-slate-200 bg-white hover:border-slate-300'
               }`}
             >
-              {/* Visual Mini PDF Mockup */}
+              {/* Visual Mini PDF Mockup with Demo Photo */}
               <div
-                className="h-14 w-full rounded-lg border border-slate-200 overflow-hidden bg-white mb-2 flex flex-col"
+                className="h-20 w-full rounded-lg border border-slate-200 overflow-hidden bg-white mb-2 flex flex-col"
                 style={{ backgroundColor: rgbCss(tpl.surfaceRgb) }}
               >
                 {tpl.headerStyle === 'minimal_stripe' ? (
                   <>
-                    <div className="h-1.5 w-full" style={{ backgroundColor: rgbCss(tpl.primaryRgb) }} />
-                    <div className="flex-1 px-2 py-1 flex items-center justify-between">
-                      <div className="h-2 w-10 rounded bg-slate-800/80" />
-                      <div className="h-1.5 w-6 rounded" style={{ backgroundColor: rgbCss(tpl.primaryRgb) }} />
+                    <div className="h-1.5 w-full shrink-0" style={{ backgroundColor: rgbCss(tpl.primaryRgb) }} />
+                    <div className="px-2 py-0.5 flex items-center justify-between bg-white">
+                      <div className="h-1.5 w-10 rounded bg-slate-800/80" />
+                      <div className="h-1 w-5 rounded" style={{ backgroundColor: rgbCss(tpl.primaryRgb) }} />
                     </div>
                   </>
                 ) : tpl.headerStyle === 'split_accent' ? (
-                  <div className="h-5 w-full flex">
+                  <div className="h-4 w-full flex shrink-0">
                     <div className="flex-1" style={{ backgroundColor: rgbCss(tpl.primaryRgb) }} />
-                    <div className="w-8" style={{ backgroundColor: rgbCss(tpl.secondaryRgb) }} />
+                    <div className="w-7" style={{ backgroundColor: rgbCss(tpl.secondaryRgb) }} />
                   </div>
                 ) : (
                   <div
-                    className="h-5 w-full px-1.5 flex items-center justify-between"
+                    className="h-4 w-full px-1.5 flex items-center justify-between shrink-0"
                     style={{
                       backgroundColor:
                         tpl.headerStyle === 'dark_luxury'
                           ? rgbCss(tpl.secondaryRgb)
                           : rgbCss(tpl.primaryRgb),
-                      borderBottom: `2px solid ${rgbCss(tpl.accentRgb)}`,
+                      borderBottom: `1.5px solid ${rgbCss(tpl.accentRgb)}`,
                     }}
                   >
-                    <div className="h-1.5 w-8 rounded bg-white/80" />
-                    <div className="h-1.5 w-5 rounded" style={{ backgroundColor: rgbCss(tpl.accentRgb) }} />
+                    <div className="h-1 w-8 rounded bg-white/80" />
+                    <div className="h-1 w-4 rounded" style={{ backgroundColor: rgbCss(tpl.accentRgb) }} />
                   </div>
                 )}
-                <div className="p-1.5 space-y-1 flex-1">
-                  <div className="h-1.5 w-3/4 rounded bg-slate-300/80" />
-                  <div className="flex gap-1">
-                    <div className="h-2 flex-1 rounded" style={{ backgroundColor: rgbCss(tpl.altRowRgb) }} />
-                    <div className="h-2 w-6 rounded" style={{ backgroundColor: rgbCss(tpl.primaryRgb) }} />
-                  </div>
+                <img src={demoMeta.photo} alt="" loading="lazy" className="h-8 w-full object-cover" />
+                <div className="p-1 flex items-center justify-between gap-1 flex-1">
+                  <div className="h-1.5 flex-1 rounded" style={{ backgroundColor: rgbCss(tpl.altRowRgb) }} />
+                  <div className="h-1.5 w-5 rounded" style={{ backgroundColor: rgbCss(tpl.primaryRgb) }} />
                 </div>
               </div>
 
