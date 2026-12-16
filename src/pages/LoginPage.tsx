@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { ApiError, apiRequest, warmGasBackend } from '../lib/api';
 import { getCrmBasePath, toAgencySlug } from '../lib/agencySlug';
+import { validateGenuineEmailClient } from '../lib/emailValidation';
 import { preloadAllCrmBundles } from '../lib/preloadCrm';
 import { useAuth } from '../context/AuthContext';
 import { useBranding } from '../context/BrandingContext';
@@ -31,6 +32,7 @@ interface PendingOtpState {
   email: string;
   phone: string;
   emailSent: boolean;
+  phoneSent?: boolean;
 }
 
 export const LoginPage: React.FC = () => {
@@ -78,6 +80,7 @@ export const LoginPage: React.FC = () => {
   const [pendingOtp, setPendingOtp] = useState<PendingOtpState | null>(null);
   const [pendingCompanyName, setPendingCompanyName] = useState('');
   const [emailOtp, setEmailOtp] = useState('');
+  const [phoneOtp, setPhoneOtp] = useState('');
 
   // Forgot Password fields
   const [forgotStep, setForgotStep] = useState<'request' | 'reset'>('request');
@@ -93,6 +96,11 @@ export const LoginPage: React.FC = () => {
   const handleLoginOrSetup = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    const emailErr = validateGenuineEmailClient(email);
+    if (emailErr) {
+      setError(emailErr);
+      return;
+    }
     setSubmitting(true);
     try {
       if (needsSetup) {
@@ -139,6 +147,11 @@ export const LoginPage: React.FC = () => {
   const handleRegisterCompany = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    const emailErr = validateGenuineEmailClient(email);
+    if (emailErr) {
+      setError(emailErr);
+      return;
+    }
     if (password !== confirmPassword) {
       setError('Passwords do not match.');
       return;
@@ -162,8 +175,13 @@ export const LoginPage: React.FC = () => {
       });
       setPendingOtp(res);
       setEmailOtp('');
+      setPhoneOtp('');
       setMode('verify_otp');
-      showToast('Verification OTP sent to your email inbox!');
+      showToast(
+        res.phoneSent
+          ? 'Verification OTPs sent to your email & mobile!'
+          : 'Verification OTP sent to your email inbox!'
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Company registration failed.');
     } finally {
@@ -184,6 +202,7 @@ export const LoginPage: React.FC = () => {
           body: JSON.stringify({
             companyId: pendingOtp.companyId,
             emailOtp: emailOtp.trim(),
+            ...(pendingOtp.phoneSent || phoneOtp.trim() ? { phoneOtp: phoneOtp.trim() } : {}),
           }),
         }
       );
@@ -231,8 +250,9 @@ export const LoginPage: React.FC = () => {
   const handleForgotPasswordRequest = async (e: React.FormEvent) => {
     e.preventDefault();
     const targetEmail = email.trim().toLowerCase();
-    if (!targetEmail) {
-      setError('Please enter your registered email address.');
+    const emailErr = validateGenuineEmailClient(targetEmail);
+    if (emailErr) {
+      setError(emailErr);
       return;
     }
     setError('');
@@ -562,15 +582,20 @@ export const LoginPage: React.FC = () => {
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Business Email *</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Original Gmail / Business Email *
+                </label>
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="info@company.in"
+                  placeholder="yourname@gmail.com"
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 />
+                <p className="mt-1 text-[10px] text-slate-500">
+                  Temporary/disposable mails blocked. OTP sent via supportitinerary@gmail.com.
+                </p>
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Mobile Number *</label>
@@ -701,17 +726,27 @@ export const LoginPage: React.FC = () => {
           </form>
         )}
 
-        {/* SCREEN 3: Real Email OTP Verification (No fake/test OTP shown on screen) */}
+        {/* SCREEN 3: Real Email & Mobile SMS OTP Verification */}
         {!needsSetup && mode === 'verify_otp' && pendingOtp && (
           <form onSubmit={handleVerifyOtp} className="space-y-4">
             <div className="rounded-xl bg-teal-50 border border-teal-200 p-3.5 text-xs text-teal-900 space-y-1">
               <p className="font-bold flex items-center gap-1.5">
-                <KeyRound className="w-4 h-4" /> Verify Company Email: {pendingOtp.companyName}
+                <KeyRound className="w-4 h-4" /> Verify Agency Account: {pendingOtp.companyName}
               </p>
               <p>
-                A 6-digit verification OTP has been sent to <strong>{pendingOtp.email}</strong>.
-                Please check your Inbox (or Spam/Promotions folder) and enter the OTP below.
+                A 6-digit verification OTP has been sent from{' '}
+                <strong>supportitinerary@gmail.com</strong> to <strong>{pendingOtp.email}</strong>.
               </p>
+              {pendingOtp.phoneSent ? (
+                <p className="text-emerald-800 font-semibold">
+                  SMS OTP also sent to mobile <strong>{pendingOtp.phone}</strong>.
+                </p>
+              ) : (
+                <p className="text-[11px] text-amber-800">
+                  Mobile SMS OTP ({pendingOtp.phone}) activates automatically once SMS API key
+                  (`FAST2SMS_API_KEY` or `TWILIO_*`) is configured on the backend.
+                </p>
+              )}
             </div>
 
             <div>
@@ -730,13 +765,31 @@ export const LoginPage: React.FC = () => {
               />
             </div>
 
+            {pendingOtp.phoneSent && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Mobile SMS OTP (6 digits) *
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  required
+                  value={phoneOtp}
+                  onChange={(e) => setPhoneOtp(e.target.value.replace(/\D/g, ''))}
+                  placeholder="Enter 6-digit SMS OTP"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-center font-mono text-base tracking-widest"
+                />
+              </div>
+            )}
+
             <button
               type="submit"
               disabled={submitting}
               className="w-full rounded-xl py-2.5 px-4 text-sm font-semibold text-white shadow-sm disabled:opacity-60"
               style={{ backgroundColor: branding.primary_color || '#0f766e' }}
             >
-              {submitting ? 'Verifying...' : 'Verify Email OTP & Submit for Approval'}
+              {submitting ? 'Verifying...' : 'Verify OTP & Submit for Approval'}
             </button>
 
             <div className="flex items-center justify-between text-xs pt-1">
