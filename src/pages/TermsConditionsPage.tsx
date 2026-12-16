@@ -86,8 +86,8 @@ export const TermsConditionsPage: React.FC = () => {
               Contact &amp; Plan Activation page
             </Link>{' '}
             or by emailing{' '}
-            <a href="mailto:supertouristplace@gmail.com" className="font-semibold underline">
-              supertouristplace@gmail.com
+            <a href="mailto:supportitinerary@gmail.com" className="font-semibold underline">
+              supportitinerary@gmail.com
             </a>
             . A paid plan begins once payment is confirmed.
           </p>
@@ -139,8 +139,8 @@ export const TermsConditionsPage: React.FC = () => {
           <p className="text-[17px] leading-[1.7] text-[#3C5256]">
             We work to keep the service running, but we cannot promise it will never have errors or
             downtime. Support is available via{' '}
-            <a href="mailto:supertouristplace@gmail.com" className="font-semibold underline">
-              supertouristplace@gmail.com
+            <a href="mailto:supportitinerary@gmail.com" className="font-semibold underline">
+              supportitinerary@gmail.com
             </a>{' '}
             or our{' '}
             <Link to="/contact" className="font-semibold underline">
@@ -187,8 +187,8 @@ export const TermsConditionsPage: React.FC = () => {
           <h2 className="font-display text-[24px] font-bold">14. Contact us</h2>
           <p className="text-[17px] leading-[1.7] text-[#3C5256]">
             Email:{' '}
-            <a href="mailto:supertouristplace@gmail.com" className="font-semibold underline">
-              supertouristplace@gmail.com
+            <a href="mailto:supportitinerary@gmail.com" className="font-semibold underline">
+              supportitinerary@gmail.com
             </a>
             . Or visit our{' '}
             <Link to="/contact" className="font-semibold underline">

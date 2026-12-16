@@ -10,21 +10,21 @@ export const PlansPricingPage: React.FC = () => {
   if (!user) return null;
 
   const agencyParam = encodeURIComponent(user.company_name || 'My Travel Agency');
-  const mailMonthly = `mailto:supertouristplace@gmail.com?subject=${encodeURIComponent(
+  const mailMonthly = `mailto:supportitinerary@gmail.com?subject=${encodeURIComponent(
     `CRM Monthly Plan Activation (Rs. 2,000/mo) - ${user.company_name}`
   )}&body=${encodeURIComponent(
     `Hello Tafazzul Aman,\n\nWe want to activate the Monthly Plan (Rs. 2,000/month) for our agency:\nCompany Name: ${user.company_name}\nAccount Email: ${user.email}\n\nPlease share activation details.`
   )}`;
-  const mailYearly = `mailto:supertouristplace@gmail.com?subject=${encodeURIComponent(
+  const mailYearly = `mailto:supportitinerary@gmail.com?subject=${encodeURIComponent(
     `CRM Yearly Plan Activation (Rs. 6,000/yr) - ${user.company_name}`
   )}&body=${encodeURIComponent(
     `Hello Tafazzul Aman,\n\nWe want to activate the Yearly Plan (Rs. 6,000/year Only) for our agency:\nCompany Name: ${user.company_name}\nAccount Email: ${user.email}\n\nPlease share activation details.`
   )}`;
 
-  const gmailMonthly = `https://mail.google.com/mail/?view=cm&fs=1&to=supertouristplace%40gmail.com&su=${encodeURIComponent(
+  const gmailMonthly = `https://mail.google.com/mail/?view=cm&fs=1&to=supportitinerary%40gmail.com&su=${encodeURIComponent(
     `CRM Monthly Plan (Rs. 2,000/mo) - ${agencyParam}`
   )}`;
-  const gmailYearly = `https://mail.google.com/mail/?view=cm&fs=1&to=supertouristplace%40gmail.com&su=${encodeURIComponent(
+  const gmailYearly = `https://mail.google.com/mail/?view=cm&fs=1&to=supportitinerary%40gmail.com&su=${encodeURIComponent(
     `CRM Yearly Plan (Rs. 6,000/yr) - ${agencyParam}`
   )}`;
 
@@ -98,7 +98,7 @@ export const PlansPricingPage: React.FC = () => {
                 'Staff accounts & permission controls',
                 'Day-wise customizable itinerary builder',
                 'Dedicated Google Drive workspace + Excel export',
-                'Direct support via supertouristplace@gmail.com',
+                'Direct support via supportitinerary@gmail.com',
               ].map((item) => (
                 <li key={item} className="flex items-start gap-2">
                   <CheckCircle2 className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
@@ -175,17 +175,17 @@ export const PlansPricingPage: React.FC = () => {
           <p className="text-sm font-bold text-slate-900">Need Plan Activation or Billing Help?</p>
           <p className="text-xs text-slate-600 mt-0.5">
             Email us directly at{' '}
-            <a href="mailto:supertouristplace@gmail.com" className="font-bold text-teal-700 underline">
-              supertouristplace@gmail.com
+            <a href="mailto:supportitinerary@gmail.com" className="font-bold text-teal-700 underline">
+              supportitinerary@gmail.com
             </a>{' '}
             with your company name and chosen plan.
           </p>
         </div>
         <a
-          href="mailto:supertouristplace@gmail.com"
+          href="mailto:supportitinerary@gmail.com"
           className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-teal-800 shrink-0"
         >
-          <Mail className="w-4 h-4" /> supertouristplace@gmail.com
+          <Mail className="w-4 h-4" /> supportitinerary@gmail.com
         </a>
       </div>
     </div>

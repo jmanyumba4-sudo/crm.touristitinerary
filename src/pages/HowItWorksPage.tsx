@@ -329,7 +329,7 @@ export const HowItWorksPage: React.FC = () => {
             },
             {
               q: 'What if I need help?',
-              a: 'Write to us at supertouristplace@gmail.com or reach out via our Contact page.',
+              a: 'Write to us at supportitinerary@gmail.com or reach out via our Contact page.',
             },
           ].map((faq) => (
             <div key={faq.q} className="border-t border-[#D9D2C5] pt-4">

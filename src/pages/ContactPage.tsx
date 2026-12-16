@@ -6,7 +6,7 @@ import { LandingFooter } from '../landing/LandingFooter';
 import { CrmActionLink } from '../landing/CrmActionLink';
 import { setPageSeoMeta } from '../landing/seoMeta';
 
-const CONTACT_EMAIL = 'supertouristplace@gmail.com';
+const CONTACT_EMAIL = 'supportitinerary@gmail.com';
 
 type PlanChoice = 'yearly' | 'monthly' | 'trial';
 
@@ -61,9 +61,9 @@ export const ContactPage: React.FC = () => {
     setPageSeoMeta({
       title: 'Contact Us & Plan Activation — Super Travel CRM',
       description:
-        'Contact Super Tourist Place & Super Travel Agency CRM at supertouristplace@gmail.com to activate your Monthly Plan (₹2,000/mo), Yearly Plan (₹6,000/yr), or get support.',
+        'Contact Super Tourist Place & Super Travel Agency CRM at supportitinerary@gmail.com to activate your Monthly Plan (₹2,000/mo), Yearly Plan (₹6,000/yr), or get support.',
       keywords:
-        'contact Super Tourist Place, supertouristplace@gmail.com, activate Super Travel Agency CRM plan, travel CRM India support',
+        'contact Super Tourist Place, supportitinerary@gmail.com, activate Super Travel Agency CRM plan, travel CRM India support',
     });
   }, []);
 

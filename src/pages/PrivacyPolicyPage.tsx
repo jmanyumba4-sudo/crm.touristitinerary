@@ -116,8 +116,8 @@ export const PrivacyPolicyPage: React.FC = () => {
           </ul>
           <p className="text-[17px] leading-[1.7] text-[#3C5256]">
             To make a request, write to{' '}
-            <a href="mailto:supertouristplace@gmail.com" className="font-semibold underline">
-              supertouristplace@gmail.com
+            <a href="mailto:supportitinerary@gmail.com" className="font-semibold underline">
+              supportitinerary@gmail.com
             </a>
             .
           </p>
@@ -150,8 +150,8 @@ export const PrivacyPolicyPage: React.FC = () => {
           <h2 className="font-display text-[24px] font-bold">11. Contact us</h2>
           <p className="text-[17px] leading-[1.7] text-[#3C5256]">
             Email:{' '}
-            <a href="mailto:supertouristplace@gmail.com" className="font-semibold underline">
-              supertouristplace@gmail.com
+            <a href="mailto:supportitinerary@gmail.com" className="font-semibold underline">
+              supportitinerary@gmail.com
             </a>
             . You can also reach us via our{' '}
             <Link to="/contact" className="font-semibold underline">

@@ -92,10 +92,10 @@ export const LandingFooter: React.FC = () => {
           <div id="contact" className="flex flex-col gap-2">
             <div className="text-[15px] font-semibold text-white">Contact</div>
             <a
-              href="mailto:supertouristplace@gmail.com"
+              href="mailto:supportitinerary@gmail.com"
               className="whitespace-nowrap text-[14px] text-[#C9DADB] no-underline hover:text-white"
             >
-              supertouristplace@gmail.com
+              supportitinerary@gmail.com
             </a>
             <Link
               to="/contact"

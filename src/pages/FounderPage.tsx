@@ -124,10 +124,10 @@ export const FounderPage: React.FC = () => {
             <p className="text-[18px] leading-[1.55] text-[#C9DADB]">
               Write to the founder directly:{' '}
               <a
-                href="mailto:supertouristplace@gmail.com"
+                href="mailto:supportitinerary@gmail.com"
                 className="font-semibold text-white underline hover:text-[#F2A33A]"
               >
-                supertouristplace@gmail.com
+                supportitinerary@gmail.com
               </a>
             </p>
           </div>

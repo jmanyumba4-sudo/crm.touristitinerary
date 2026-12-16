@@ -127,7 +127,7 @@ const LANDING_FAQ_ITEMS = [
   },
   {
     q: 'How do I get help?',
-    a: 'Write to us at supertouristplace@gmail.com or open our Contact page for plan activation and onboarding support.',
+    a: 'Write to us at supportitinerary@gmail.com or open our Contact page for plan activation and onboarding support.',
   },
 ];
 
