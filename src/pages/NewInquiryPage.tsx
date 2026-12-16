@@ -5,12 +5,14 @@ import { ApiError } from '../lib/api';
 import { crmCreateInquiry, crmListDestinations } from '../lib/workspaceStore';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useCrmPath } from '../lib/agencySlug';
 import type { Destination } from '../types';
 
 export const NewInquiryPage: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { showToast } = useToast();
+  const { crmPath } = useCrmPath();
 
   const [destinations, setDestinations] = useState<Destination[]>([]);
   const [selectedDests, setSelectedDests] = useState<string[]>([]);
@@ -95,9 +97,9 @@ export const NewInquiryPage: React.FC = () => {
       setDuplicateInfo(null);
       showToast(`Inquiry ${res.inquiry.inquiry_code} saved!`);
       if (goToQuote) {
-        navigate(`/supertravelagency/quotations/new?inquiryId=${res.inquiry.id}`);
+        navigate(crmPath(`quotations/new?inquiryId=${res.inquiry.id}`));
       } else {
-        navigate('/supertravelagency/clients');
+        navigate(crmPath('clients'));
       }
     } catch (err) {
       if (err instanceof ApiError && err.status === 409 && err.data.duplicate) {

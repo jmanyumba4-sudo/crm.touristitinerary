@@ -13,6 +13,7 @@ export interface AuthUser {
   id: string;
   company_id: string;
   company_name: string;
+  company_slug?: string;
   approval_status?: 'pending' | 'approved' | 'rejected';
   storage_mode?: 'platform_d1' | 'company_drive';
   drive_folder_url?: string;
@@ -420,6 +421,75 @@ export interface GstInvoice {
   payment_status: 'unpaid' | 'partial' | 'paid';
   gst_filing_status: 'pending' | 'paid_and_filed';
   gst_paid_date?: string;
+  notes: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ErpPaymentTransaction {
+  id: string;
+  date: string;
+  amount: number;
+  mode: 'UPI' | 'Bank Transfer' | 'Cash' | 'Card' | 'Cheque';
+  reference?: string;
+  note?: string;
+}
+
+export interface ErpBookingLedger {
+  id: string;
+  booking_code: string;
+  quotation_id?: string;
+  quotation_code?: string;
+  client_name: string;
+  client_phone: string;
+  destinations_text: string;
+  travel_start_date: string;
+  travel_end_date: string;
+  package_value: number;
+  received_amount: number;
+  payment_due_date: string;
+  hotel_supplier_cost: number;
+  transport_supplier_cost: number;
+  other_supplier_cost: number;
+  status: 'open' | 'partial' | 'settled';
+  payments: ErpPaymentTransaction[];
+  notes: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ErpVendorPayable {
+  id: string;
+  vendor_name: string;
+  vendor_type: 'Hotel' | 'Cab / Transport' | 'DMC / Permit' | 'Guide / Activity' | 'Other';
+  phone: string;
+  quotation_code?: string;
+  booking_ref?: string;
+  service_date: string;
+  due_date: string;
+  total_bill: number;
+  paid_amount: number;
+  payment_mode: string;
+  status: 'pending' | 'partial' | 'paid';
+  notes: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ErpExpense {
+  id: string;
+  expense_date: string;
+  category:
+    | 'Office Rent'
+    | 'Staff Salary'
+    | 'Marketing & Ads'
+    | 'Fuel & Travel'
+    | 'Software & Tools'
+    | 'Misc';
+  title: string;
+  vendor_or_payee: string;
+  amount: number;
+  payment_mode: 'UPI' | 'Bank Transfer' | 'Cash' | 'Card';
   notes: string;
   created_at: string;
   updated_at: string;

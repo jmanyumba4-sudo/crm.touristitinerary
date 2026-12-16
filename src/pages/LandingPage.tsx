@@ -218,76 +218,115 @@ export const LandingPage: React.FC = () => {
 
           {/* Realistic Agency Quote Preview Card */}
           <div className="lg:col-span-5">
-            <div className="flex flex-col gap-3.5 rounded-[20px] bg-[#10282B] p-5 shadow-[0_24px_50px_-16px_rgba(16,40,43,0.28)]">
-              <div className="flex items-center justify-between text-[13px] text-[#C9DADB]">
-                <span className="font-medium">Quote #QT-2026-104 · Rohit Sharma</span>
-                <span className="rounded-full bg-[#1E4A4E] px-2.5 py-0.5 text-[12px] font-semibold text-[#F2A33A]">
+            <div className="flex flex-col gap-3.5 rounded-[22px] border border-[#22474b] bg-[#10282B] p-4 shadow-[0_28px_60px_-18px_rgba(16,40,43,0.42)] sm:p-5">
+              {/* Top status bar */}
+              <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3 text-[12px] text-[#C9DADB]">
+                <div className="flex items-center gap-2">
+                  <span className="rounded-md bg-white/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-white">
+                    #QT-2026-104
+                  </span>
+                  <span className="font-medium text-[#DCE8E9]">Rohit Sharma</span>
+                </div>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F2A33A]/30 bg-[#1E4A4E] px-2.5 py-0.5 text-[11px] font-semibold text-[#F2A33A]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#27C93F]" />
                   Ready to send
                 </span>
               </div>
 
-              <div className="flex flex-col gap-3 rounded-[14px] bg-[#FBF8F3] p-[18px] text-[#10282B]">
+              {/* Inner A4 Quote Preview Sheet */}
+              <div className="flex flex-col gap-3.5 rounded-[16px] bg-[#FBF8F3] p-4 text-[#10282B] shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] sm:p-[18px]">
+                {/* Agency Logo + Pax */}
                 <div className="flex items-center justify-between gap-2 border-b border-[#E6DFD2] pb-2.5">
-                  <div className="flex items-center gap-2">
-                    <img
-                      src="/images/super-tourist-place-logo.png"
-                      alt="Agency logo preview"
-                      className="h-6 w-auto object-contain mix-blend-multiply"
-                    />
-                  </div>
-                  <span className="text-[12px] font-medium text-[#3C5256]">
+                  <img
+                    src="/images/super-tourist-place-logo.png"
+                    alt="Agency logo preview"
+                    className="h-7 w-auto object-contain mix-blend-multiply"
+                  />
+                  <span className="rounded-full bg-[#E3EFEE] px-2.5 py-1 text-[11px] font-semibold text-[#0B6B6A]">
                     2 Adults · 1 Child
                   </span>
                 </div>
 
-                <div>
-                  <div className="font-display text-[19px] font-bold">
-                    Gangtok + Pelling + Darjeeling
-                  </div>
-                  <div className="mt-0.5 text-[13px] text-[#3C5256]">
-                    5 Nights / 6 Days · Bagdogra (IXB) Pickup &amp; Drop
+                {/* Route Header with Thumbnail */}
+                <div className="flex items-center gap-3">
+                  <img
+                    src="/images/destinations/gangtok.jpg"
+                    alt="Sikkim circuit preview"
+                    className="h-12 w-16 shrink-0 rounded-[10px] border border-[#E6DFD2] object-cover shadow-sm"
+                  />
+                  <div className="min-w-0">
+                    <div className="font-display truncate text-[18px] font-bold leading-tight text-[#10282B]">
+                      Gangtok + Pelling + Darjeeling
+                    </div>
+                    <div className="mt-0.5 text-[12px] font-medium text-[#3C5256]">
+                      5 Nights / 6 Days · Bagdogra (IXB)
+                    </div>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap gap-1.5 text-[12px] font-medium text-[#10282B]">
-                  <span className="rounded-[7px] bg-[#E3EFEE] px-2.5 py-1">D1 Arrival</span>
-                  <span className="rounded-[7px] bg-[#E3EFEE] px-2.5 py-1">D2 Tsomgo Lake</span>
-                  <span className="rounded-[7px] bg-[#E3EFEE] px-2.5 py-1">D3 Pelling</span>
-                  <span className="rounded-[7px] bg-[#E3EFEE] px-2.5 py-1">D5 Tiger Hill</span>
+                {/* Balanced 2x2 Itinerary Pills */}
+                <div className="grid grid-cols-2 gap-1.5 text-[12px] font-medium text-[#10282B]">
+                  {[
+                    { day: 'D1', label: 'Arrival & MG Marg' },
+                    { day: 'D2', label: 'Tsomgo Lake' },
+                    { day: 'D3', label: 'Pelling Skywalk' },
+                    { day: 'D5', label: 'Tiger Hill Sunrise' },
+                  ].map((item) => (
+                    <div
+                      key={item.day}
+                      className="flex items-center gap-1.5 rounded-[8px] border border-[#cde0de] bg-[#E3EFEE]/75 px-2.5 py-1.5"
+                    >
+                      <span className="font-display text-[11px] font-bold text-[#0B6B6A]">
+                        {item.day}
+                      </span>
+                      <span className="truncate text-[#10282B]">{item.label}</span>
+                    </div>
+                  ))}
                 </div>
 
-                <div className="space-y-1.5 border-t border-[#D9D2C5] pt-2.5 text-[13px]">
-                  <div className="flex justify-between text-[#3C5256]">
-                    <span>Deluxe Hotels (5N · MAP)</span>
-                    <span>₹16,000</span>
+                {/* Recessed Itemized Pricing Box */}
+                <div className="overflow-hidden rounded-[12px] border border-[#E6DFD2] bg-white">
+                  <div className="divide-y divide-[#EFE9DD] px-3.5 text-[13px]">
+                    <div className="flex items-center justify-between py-2 text-[#3C5256]">
+                      <span>Deluxe Hotels (5N · MAP)</span>
+                      <span className="font-semibold tabular-nums text-[#10282B]">₹16,000</span>
+                    </div>
+                    <div className="flex items-center justify-between py-2 text-[#3C5256]">
+                      <span>Innova Crysta (6 Days)</span>
+                      <span className="font-semibold tabular-nums text-[#10282B]">₹18,000</span>
+                    </div>
+                    <div className="flex items-center justify-between py-2 text-[#3C5256]">
+                      <span>Agency Margin &amp; Discount</span>
+                      <span className="font-semibold tabular-nums text-[#0B6B6A]">+ ₹4,100</span>
+                    </div>
                   </div>
-                  <div className="flex justify-between text-[#3C5256]">
-                    <span>Innova Crysta (6 Days)</span>
-                    <span>₹18,000</span>
-                  </div>
-                  <div className="flex justify-between text-[#3C5256]">
-                    <span>Agency Margin &amp; Discount</span>
-                    <span>+ ₹4,100</span>
-                  </div>
-                  <div className="flex justify-between border-t border-dashed border-[#D9D2C5] pt-2 text-[16px] font-bold text-[#10282B]">
-                    <span>Total Package</span>
-                    <span>₹38,100</span>
+                  <div className="flex items-center justify-between border-t border-[#E6DFD2] bg-[#F7F3EB] px-3.5 py-2.5">
+                    <div>
+                      <div className="text-[13px] font-bold text-[#10282B]">Total Package</div>
+                      <div className="text-[11px] text-[#5B7074]">All taxes &amp; transfers incl.</div>
+                    </div>
+                    <span className="font-display text-[20px] font-bold tabular-nums text-[#0B6B6A]">
+                      ₹38,100
+                    </span>
                   </div>
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-2.5">
+              {/* Action Buttons */}
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <Link
                   to="/features/lead-tracker"
-                  className="flex-[1_1_140px] rounded-[10px] bg-[#F2A33A] p-3 text-center text-[14px] font-semibold text-[#10282B] no-underline transition hover:opacity-90"
+                  className="inline-flex items-center justify-center gap-2 rounded-[11px] bg-[#F2A33A] px-4 py-3 text-[14px] font-bold text-[#10282B] no-underline shadow-[0_8px_20px_-6px_rgba(242,163,58,0.45)] transition hover:bg-[#f5b052]"
                 >
-                  Send on WhatsApp
+                  <LandingIcon slug="chat" size={16} stroke="#10282B" />
+                  <span>Send on WhatsApp</span>
                 </Link>
                 <Link
                   to="/features/pdf-quotes"
-                  className="flex-[1_1_140px] rounded-[10px] bg-[#1E4A4E] p-3 text-center text-[14px] font-semibold text-white no-underline transition hover:opacity-90 hover:text-white"
+                  className="inline-flex items-center justify-center gap-2 rounded-[11px] border border-white/15 bg-[#1E4A4E] px-4 py-3 text-[14px] font-semibold text-white no-underline transition hover:bg-[#275c61] hover:text-white"
                 >
-                  Download A4 PDF
+                  <LandingIcon slug="pdf-quotes" size={16} stroke="#FFFFFF" />
+                  <span>Download A4 PDF</span>
                 </Link>
               </div>
             </div>

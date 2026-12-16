@@ -3,6 +3,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { BrandingProvider } from './context/BrandingContext';
 import { ToastProvider } from './context/ToastContext';
+import { getCrmBasePath } from './lib/agencySlug';
+import { getStoredGasToken } from './lib/api';
 import { LandingPage } from './pages/LandingPage';
 
 // Lazy-load secondary & CRM bundles so the public landing page loads fast
@@ -97,6 +99,9 @@ const GstInvoicesPage = lazy(() =>
 const PdfTemplatesGalleryPage = lazy(() =>
   import('./pages/PdfTemplatesGalleryPage').then((m) => ({ default: m.PdfTemplatesGalleryPage }))
 );
+const ErpPage = lazy(() =>
+  import('./pages/ErpPage').then((m) => ({ default: m.ErpPage }))
+);
 
 const RouteFallback: React.FC = () => (
   <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">
@@ -120,15 +125,17 @@ const ProtectedRoute: React.FC<{
     return <Navigate to="/login" replace />;
   }
   if (adminOnly && user.role !== 'admin') {
-    return <Navigate to="/supertravelagency" replace />;
+    return <Navigate to={getCrmBasePath(user)} replace />;
   }
   return <>{children}</>;
 };
 
 const PublicLoginRoute: React.FC = () => {
   const { user, loading } = useAuth();
-  const hasStoredGasToken =
-    typeof sessionStorage !== 'undefined' && Boolean(sessionStorage.getItem('sta_gas_auth_token'));
+  const hasStoredGasToken = Boolean(getStoredGasToken());
+  if (user) {
+    return <Navigate to={getCrmBasePath(user)} replace />;
+  }
   if (loading && hasStoredGasToken) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-900 text-slate-300 text-sm">
@@ -136,11 +143,48 @@ const PublicLoginRoute: React.FC = () => {
       </div>
     );
   }
-  if (user) {
-    return <Navigate to="/supertravelagency" replace />;
-  }
   return <LoginPage />;
 };
+
+const crmPortalChildRoutes = (
+  <>
+    <Route index element={<DashboardPage />} />
+    <Route path="inquiries/new" element={<NewInquiryPage />} />
+    <Route path="clients" element={<ClientsPage />} />
+    <Route path="destinations" element={<DestinationsPage />} />
+    <Route path="hotels" element={<HotelsPage />} />
+    <Route path="vehicles" element={<VehiclesPage />} />
+    <Route path="pricing" element={<PricingPage />} />
+    <Route path="plans" element={<PlansPricingPage />} />
+    <Route path="quotations/new" element={<QuotationGeneratorPage />} />
+    <Route path="quotations" element={<QuotationHistoryPage />} />
+    <Route path="templates" element={<PdfTemplatesGalleryPage />} />
+    <Route path="itineraries" element={<CustomItinerariesPage />} />
+    <Route path="confirmations" element={<ConfirmedDispatchesPage />} />
+    <Route path="revenue" element={<RevenueIncentivesPage />} />
+    <Route path="erp" element={<ErpPage />} />
+    <Route path="gst-invoices" element={<GstInvoicesPage />} />
+    <Route path="whatsapp" element={<WhatsAppIntegrationPage />} />
+    <Route path="drive-storage" element={<DriveStoragePage />} />
+    <Route
+      path="branding"
+      element={
+        <ProtectedRoute adminOnly>
+          <BrandingSettingsPage />
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="users"
+      element={
+        <ProtectedRoute adminOnly>
+          <UserManagementPage />
+        </ProtectedRoute>
+      }
+    />
+    <Route path="account" element={<AccountSettingsPage />} />
+  </>
+);
 
 export const App: React.FC = () => {
   const isDedicatedCrmHost =
@@ -175,7 +219,7 @@ export const App: React.FC = () => {
                 <Route path="/contact" element={<ContactPage />} />
                 <Route path="/login" element={<PublicLoginRoute />} />
 
-                {/* Super Travel Agency CRM Portal (redirect legacy /supertravelagency/login -> /login) */}
+                {/* Legacy & Dynamic Agency-Slug CRM Portals (e.g. /himalayan-voyages/erp) */}
                 <Route path="/supertravelagency/login" element={<Navigate to="/login" replace />} />
                 <Route
                   path="/supertravelagency"
@@ -185,40 +229,17 @@ export const App: React.FC = () => {
                     </ProtectedRoute>
                   }
                 >
-                  <Route index element={<DashboardPage />} />
-                  <Route path="inquiries/new" element={<NewInquiryPage />} />
-                  <Route path="clients" element={<ClientsPage />} />
-                  <Route path="destinations" element={<DestinationsPage />} />
-                  <Route path="hotels" element={<HotelsPage />} />
-                  <Route path="vehicles" element={<VehiclesPage />} />
-                  <Route path="pricing" element={<PricingPage />} />
-                  <Route path="plans" element={<PlansPricingPage />} />
-                  <Route path="quotations/new" element={<QuotationGeneratorPage />} />
-                  <Route path="quotations" element={<QuotationHistoryPage />} />
-                  <Route path="templates" element={<PdfTemplatesGalleryPage />} />
-                  <Route path="itineraries" element={<CustomItinerariesPage />} />
-                  <Route path="confirmations" element={<ConfirmedDispatchesPage />} />
-                  <Route path="revenue" element={<RevenueIncentivesPage />} />
-                  <Route path="gst-invoices" element={<GstInvoicesPage />} />
-                  <Route path="whatsapp" element={<WhatsAppIntegrationPage />} />
-                  <Route path="drive-storage" element={<DriveStoragePage />} />
-                  <Route
-                    path="branding"
-                    element={
-                      <ProtectedRoute adminOnly>
-                        <BrandingSettingsPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="users"
-                    element={
-                      <ProtectedRoute adminOnly>
-                        <UserManagementPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route path="account" element={<AccountSettingsPage />} />
+                  {crmPortalChildRoutes}
+                </Route>
+                <Route
+                  path="/:agencySlug"
+                  element={
+                    <ProtectedRoute>
+                      <Layout />
+                    </ProtectedRoute>
+                  }
+                >
+                  {crmPortalChildRoutes}
                 </Route>
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>

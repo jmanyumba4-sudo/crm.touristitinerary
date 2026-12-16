@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, Copy, ExternalLink, Mail, Send, ShieldCheck } from 'lucide-react';
 import { LandingHeader } from '../landing/LandingHeader';
 import { LandingFooter } from '../landing/LandingFooter';
+import { CrmActionLink } from '../landing/CrmActionLink';
 import { setPageSeoMeta } from '../landing/seoMeta';
 
 const CONTACT_EMAIL = 'supertouristplace@gmail.com';
@@ -33,8 +34,8 @@ export const ContactPage: React.FC = () => {
   const initialPlan: PlanChoice =
     initialPlanParam === 'monthly'
       ? 'monthly'
-      : initialPlanParam === 'yearly'
-        ? 'yearly'
+      : initialPlanParam === 'trial'
+        ? 'trial'
         : 'yearly';
 
   const [selectedPlan, setSelectedPlan] = useState<PlanChoice>(initialPlan);
@@ -46,7 +47,11 @@ export const ContactPage: React.FC = () => {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    if (initialPlanParam === 'monthly' || initialPlanParam === 'yearly' || initialPlanParam === 'trial') {
+    if (
+      initialPlanParam === 'monthly' ||
+      initialPlanParam === 'yearly' ||
+      initialPlanParam === 'trial'
+    ) {
       setSelectedPlan(initialPlanParam);
     }
   }, [initialPlanParam]);
@@ -54,7 +59,7 @@ export const ContactPage: React.FC = () => {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
     setPageSeoMeta({
-      title: 'Contact Us & Plan Activation | Super Tourist Place — supertouristplace@gmail.com',
+      title: 'Contact Us & Plan Activation — Super Travel CRM',
       description:
         'Contact Super Tourist Place & Super Travel Agency CRM at supertouristplace@gmail.com to activate your Monthly Plan (₹2,000/mo), Yearly Plan (₹6,000/yr), or get support.',
       keywords:
@@ -69,7 +74,7 @@ export const ContactPage: React.FC = () => {
     const bodyLines = [
       'Hello Super Tourist Place Team (Tafazzul Aman),',
       '',
-      `I would like to request / activate the following CRM plan:`,
+      'I would like to request / activate the following CRM plan:',
       `Selected Plan: ${planMeta.label}`,
       '',
       `Agency / Company Name: ${agencyName.trim() || '[Please enter your agency name]'}`,
@@ -108,52 +113,52 @@ export const ContactPage: React.FC = () => {
   const emailLinks = buildEmailData();
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen w-full bg-[#FBF8F3] text-[#10282B]">
       <LandingHeader />
 
       <main>
-        <section className="border-b border-slate-200 bg-gradient-to-br from-slate-950 via-teal-950 to-slate-900 py-14 text-white">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-400/30 bg-teal-500/10 px-3.5 py-1 text-xs font-semibold text-teal-200">
-              <Mail className="h-3.5 w-3.5" />
-              Official Contact &amp; Paid Plan Activation
-            </span>
-            <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-5xl">
-              Contact Super Tourist Place &amp; Activate Your CRM Plan
-            </h1>
-            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
-              Want to activate our <strong>Monthly Plan (&#8377;2,000/mo)</strong> or{' '}
-              <strong>Yearly Plan (&#8377;6,000/yr)</strong>, or need onboarding help? Select your
-              plan below and send a pre-filled email directly to{' '}
-              <a
-                href={emailLinks.mailtoHref}
-                className="font-bold text-teal-300 underline hover:text-teal-200"
-              >
-                {CONTACT_EMAIL}
-              </a>
-              .
-            </p>
+        {/* Header */}
+        <section className="mx-auto max-w-[1200px] px-5 pb-10 pt-10 sm:px-8">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#D9D2C5] bg-white px-3.5 py-1.5 text-[13px] font-semibold text-[#0B6B6A]">
+            <Mail className="h-3.5 w-3.5" />
+            Official Contact &amp; Plan Activation
           </div>
+          <h1 className="font-display mt-4 max-w-[820px] text-[36px] font-bold leading-[1.08] tracking-[-0.02em] sm:text-[48px]">
+            Contact Super Tourist Place &amp; Activate Your CRM Plan
+          </h1>
+          <p className="mt-3 max-w-[680px] text-[18px] leading-[1.6] text-[#3C5256]">
+            Want to activate our <strong>Monthly Plan (₹2,000/mo)</strong> or{' '}
+            <strong>Yearly Plan (₹6,000/yr)</strong>, or need onboarding help? Select your plan
+            below and send a pre-filled email directly to{' '}
+            <a
+              href={emailLinks.mailtoHref}
+              className="font-semibold text-[#0B6B6A] underline hover:text-[#08504F]"
+            >
+              {CONTACT_EMAIL}
+            </a>
+            .
+          </p>
         </section>
 
-        <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
+        {/* Main Grid */}
+        <section className="mx-auto max-w-[1200px] px-5 pb-20 sm:px-8">
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-            {/* Left: Plan Request Mail Form */}
-            <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 lg:col-span-7">
-              <h2 className="text-xl font-extrabold text-slate-900">
+            {/* Left: Form */}
+            <div className="rounded-[20px] border border-[#E6DFD2] bg-white p-6 shadow-[0_2px_10px_-4px_rgba(16,40,43,0.05)] sm:p-8 lg:col-span-7">
+              <h2 className="font-display text-[22px] font-bold text-[#10282B]">
                 Select Your Plan &amp; Send Activation Email
               </h2>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-[14px] text-[#3C5256]">
                 Your selected plan and agency details will automatically pre-fill an email to{' '}
                 <strong>{CONTACT_EMAIL}</strong>.
               </p>
 
-              <form onSubmit={handleMailSubmit} className="mt-6 space-y-4">
+              <form onSubmit={handleMailSubmit} className="mt-6 space-y-5">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                  <label className="block text-[12px] font-bold uppercase tracking-[0.06em] text-[#3C5256]">
                     Choose Which Plan You Want
                   </label>
-                  <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                  <div className="mt-2.5 grid grid-cols-1 gap-3 sm:grid-cols-3">
                     {(['monthly', 'yearly', 'trial'] as PlanChoice[]).map((key) => {
                       const active = selectedPlan === key;
                       return (
@@ -161,20 +166,20 @@ export const ContactPage: React.FC = () => {
                           key={key}
                           type="button"
                           onClick={() => setSelectedPlan(key)}
-                          className={`rounded-xl border p-3 text-left transition ${
+                          className={`cursor-pointer rounded-[12px] border p-3.5 text-left transition ${
                             active
-                              ? 'border-teal-600 bg-teal-50 ring-2 ring-teal-500/20'
-                              : 'border-slate-200 bg-slate-50 hover:border-slate-300'
+                              ? 'border-[#0B6B6A] bg-[#E3EFEE] ring-2 ring-[#0B6B6A]/20'
+                              : 'border-[#E6DFD2] bg-[#FBF8F3] hover:border-[#0B6B6A]/50'
                           }`}
                         >
-                          <p className="text-xs font-extrabold text-slate-900">
+                          <p className="font-display text-[14px] font-bold text-[#10282B]">
                             {key === 'monthly'
                               ? 'Monthly Plan'
                               : key === 'yearly'
                                 ? 'Yearly Plan (Best)'
-                                : '1-Month Free Trial'}
+                                : '30-Day Free Trial'}
                           </p>
-                          <p className="mt-0.5 text-[11px] font-bold text-teal-700">
+                          <p className="mt-0.5 text-[12px] font-semibold text-[#0B6B6A]">
                             {PLAN_DETAILS[key].priceLabel}
                           </p>
                         </button>
@@ -185,7 +190,7 @@ export const ContactPage: React.FC = () => {
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700">
+                    <label className="block text-[13px] font-semibold text-[#10282B]">
                       Agency / Company Name *
                     </label>
                     <input
@@ -194,11 +199,11 @@ export const ContactPage: React.FC = () => {
                       value={agencyName}
                       onChange={(e) => setAgencyName(e.target.value)}
                       placeholder="e.g. Himalayan Horizon Holidays"
-                      className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none"
+                      className="mt-1.5 w-full rounded-[10px] border border-[#D9D2C5] bg-[#FBF8F3] px-3.5 py-2.5 text-[14px] text-[#10282B] focus:border-[#0B6B6A] focus:bg-white"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700">
+                    <label className="block text-[13px] font-semibold text-[#10282B]">
                       Your Full Name *
                     </label>
                     <input
@@ -207,14 +212,14 @@ export const ContactPage: React.FC = () => {
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="Your name"
-                      className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none"
+                      className="mt-1.5 w-full rounded-[10px] border border-[#D9D2C5] bg-[#FBF8F3] px-3.5 py-2.5 text-[14px] text-[#10282B] focus:border-[#0B6B6A] focus:bg-white"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700">
+                    <label className="block text-[13px] font-semibold text-[#10282B]">
                       Mobile / WhatsApp Number *
                     </label>
                     <input
@@ -223,11 +228,11 @@ export const ContactPage: React.FC = () => {
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="+91 98XXXXXXXX"
-                      className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none"
+                      className="mt-1.5 w-full rounded-[10px] border border-[#D9D2C5] bg-[#FBF8F3] px-3.5 py-2.5 text-[14px] text-[#10282B] focus:border-[#0B6B6A] focus:bg-white"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700">
+                    <label className="block text-[13px] font-semibold text-[#10282B]">
                       City &amp; State
                     </label>
                     <input
@@ -235,13 +240,13 @@ export const ContactPage: React.FC = () => {
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
                       placeholder="e.g. Gangtok, Sikkim"
-                      className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none"
+                      className="mt-1.5 w-full rounded-[10px] border border-[#D9D2C5] bg-[#FBF8F3] px-3.5 py-2.5 text-[14px] text-[#10282B] focus:border-[#0B6B6A] focus:bg-white"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label className="block text-[13px] font-semibold text-[#10282B]">
                     Additional Message (Optional)
                   </label>
                   <textarea
@@ -249,23 +254,23 @@ export const ContactPage: React.FC = () => {
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="Mention number of staff users or questions..."
-                    className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none"
+                    className="mt-1.5 w-full rounded-[10px] border border-[#D9D2C5] bg-[#FBF8F3] px-3.5 py-2.5 text-[14px] text-[#10282B] focus:border-[#0B6B6A] focus:bg-white"
                   />
                 </div>
 
-                <div className="flex flex-wrap gap-3 pt-2">
+                <div className="flex flex-wrap gap-3 pt-1">
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-6 py-3 text-xs font-bold text-white shadow-sm hover:bg-teal-800"
+                    className="inline-flex cursor-pointer items-center gap-2 rounded-[12px] bg-[#0B6B6A] px-6 py-3.5 text-[15px] font-semibold text-white transition hover:bg-[#08504F]"
                   >
                     <Send className="h-4 w-4" />
-                    Open Email App &amp; Send Plan Request
+                    Open Email App &amp; Send Request
                   </button>
                   <a
                     href={emailLinks.gmailHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-xl border border-teal-300 bg-teal-50 px-5 py-3 text-xs font-bold text-teal-900 hover:bg-teal-100"
+                    className="inline-flex items-center gap-2 rounded-[12px] border-2 border-[#10282B] bg-white px-5 py-3 text-[15px] font-semibold text-[#10282B] no-underline transition hover:bg-[#E3EFEE]"
                   >
                     <ExternalLink className="h-4 w-4" />
                     Send via Gmail Web
@@ -274,72 +279,82 @@ export const ContactPage: React.FC = () => {
               </form>
             </div>
 
-            {/* Right: Direct Email Details & Selected Plan Summary */}
+            {/* Right: Direct Contact Card */}
             <aside className="space-y-6 lg:col-span-5">
-              <div className="rounded-3xl border border-teal-200 bg-gradient-to-br from-slate-950 via-teal-950 to-slate-900 p-6 text-white shadow-md sm:p-8">
-                <span className="inline-block rounded-full bg-teal-500/20 px-3 py-1 text-[11px] font-bold text-teal-200">
+              <div className="rounded-[20px] bg-[#10282B] p-6 text-white shadow-[0_24px_50px_-18px_rgba(16,40,43,0.4)] sm:p-8">
+                <span className="inline-block rounded-full border border-[#F2A33A]/30 bg-[#F2A33A]/15 px-3 py-1 text-[12px] font-bold uppercase tracking-[0.05em] text-[#F2A33A]">
                   Direct Contact Details
                 </span>
-                <h2 className="mt-3 text-xl font-extrabold">Official Support &amp; Sales Email</h2>
-                <p className="mt-2 text-xs leading-relaxed text-slate-300">
-                  Email us directly for Monthly (&#8377;2,000/mo) or Yearly (&#8377;6,000/yr) plan
-                  activation, OTP help, or agency onboarding support:
+                <h2 className="font-display mt-3 text-[22px] font-bold">
+                  Official Support &amp; Sales Email
+                </h2>
+                <p className="mt-2 text-[14px] leading-[1.6] text-[#C9DADB]">
+                  Email us directly for Monthly (₹2,000/mo) or Yearly (₹6,000/yr) plan activation,
+                  OTP help, or agency onboarding support:
                 </p>
 
-                <div className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-3">
+                <div className="mt-4 flex items-center justify-between gap-2 rounded-[12px] border border-white/15 bg-white/5 px-4 py-3">
                   <a
                     href={`mailto:${CONTACT_EMAIL}`}
-                    className="truncate text-sm font-bold text-teal-300 hover:underline"
+                    className="truncate text-[15px] font-semibold text-white no-underline hover:underline"
                   >
                     {CONTACT_EMAIL}
                   </a>
                   <button
                     type="button"
                     onClick={handleCopyEmail}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-white/20"
+                    className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-[8px] bg-[#1E4A4E] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#0B6B6A]"
                   >
-                    {copied ? <CheckCircle2 className="h-3.5 w-3.5 text-teal-300" /> : <Copy className="h-3.5 w-3.5" />}
+                    {copied ? (
+                      <CheckCircle2 className="h-3.5 w-3.5 text-[#F2A33A]" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
                     {copied ? 'Copied' : 'Copy'}
                   </button>
                 </div>
 
-                <div className="mt-5 rounded-2xl border border-white/10 bg-white/5 p-4 text-xs">
-                  <p className="font-bold text-teal-200">Currently Selected Plan:</p>
-                  <p className="mt-1 text-sm font-extrabold text-white">{planMeta.label}</p>
-                  <p className="mt-1 text-slate-300">{planMeta.summary}</p>
+                <div className="mt-5 rounded-[14px] border border-white/10 bg-[#1E4A4E]/70 p-4">
+                  <p className="text-[12px] font-semibold uppercase tracking-wider text-[#F2A33A]">
+                    Currently Selected Plan
+                  </p>
+                  <p className="font-display mt-1 text-[17px] font-bold text-white">
+                    {planMeta.label}
+                  </p>
+                  <p className="mt-1 text-[13px] text-[#C9DADB]">{planMeta.summary}</p>
                 </div>
 
-                <p className="mt-5 text-[11px] text-slate-400">
+                <p className="mt-5 text-[13px] text-[#C9DADB]">
                   Founder: <strong className="text-white">Tafazzul Aman</strong> &middot; Super
                   Tourist Place &amp; Super Travel Agency CRM
                 </p>
               </div>
 
-              <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-                <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                  <ShieldCheck className="h-4 w-4 text-teal-700" />
-                  Want to Start Free for 1 Month First?
+              <div className="rounded-[20px] border border-[#E6DFD2] bg-[#E3EFEE] p-6">
+                <h3 className="font-display flex items-center gap-2 text-[18px] font-bold text-[#10282B]">
+                  <ShieldCheck className="h-5 w-5 text-[#0B6B6A]" />
+                  Want to start free for 30 days first?
                 </h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                  Every new travel company gets a <strong>1-Month Free Trial (Full Access)</strong>{' '}
+                <p className="mt-1.5 text-[14px] leading-[1.6] text-[#3C5256]">
+                  Every new travel company gets a <strong>30-day free trial (full access)</strong>{' '}
                   via OTP verification before choosing Monthly or Yearly billing.
                 </p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <Link
+                <div className="mt-4 flex flex-wrap gap-2.5">
+                  <CrmActionLink
                     to="/login?tab=register"
-                    className="rounded-xl bg-teal-700 px-4 py-2 text-xs font-bold text-white hover:bg-teal-800"
+                    className="rounded-[10px] bg-[#0B6B6A] px-4 py-2.5 text-[13px] font-semibold text-white no-underline hover:bg-[#08504F] hover:text-white"
                   >
-                    Start 1-Month Free Trial &rarr;
-                  </Link>
+                    Start 30-day free trial →
+                  </CrmActionLink>
                   <Link
                     to="/terms-and-conditions"
-                    className="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    className="rounded-[10px] border border-[#D9D2C5] bg-white px-4 py-2.5 text-[13px] font-semibold text-[#10282B] no-underline hover:bg-[#FBF8F3]"
                   >
                     Terms
                   </Link>
                   <Link
                     to="/privacy-policy"
-                    className="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    className="rounded-[10px] border border-[#D9D2C5] bg-white px-4 py-2.5 text-[13px] font-semibold text-[#10282B] no-underline hover:bg-[#FBF8F3]"
                   >
                     Privacy
                   </Link>

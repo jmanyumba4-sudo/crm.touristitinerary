@@ -19,10 +19,12 @@ import {
   MessageCircle,
   BookOpen,
   Palette,
+  Layers,
 } from 'lucide-react';
 import { crmGetDashboard, crmListQuotations } from '../lib/workspaceStore';
 import { formatINR } from '../lib/pricing';
 import { useAuth } from '../context/AuthContext';
+import { useCrmPath } from '../lib/agencySlug';
 import { StatusBadge } from '../components/StatusBadge';
 import type { Inquiry, Quotation } from '../types';
 
@@ -54,12 +56,24 @@ interface DashboardData {
 
 export const DashboardPage: React.FC = () => {
   const { user } = useAuth();
-  const [data, setData] = useState<DashboardData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { crmPath } = useCrmPath();
+  const cacheKey = user ? `sta_dash_cache_${user.company_id}` : '';
+  const initialDash = (() => {
+    if (!cacheKey || typeof sessionStorage === 'undefined') return null;
+    try {
+      const raw = sessionStorage.getItem(cacheKey);
+      return raw ? (JSON.parse(raw) as { data: DashboardData; quotes: Quotation[] }) : null;
+    } catch {
+      return null;
+    }
+  })();
+
+  const [data, setData] = useState<DashboardData | null>(initialDash?.data || null);
+  const [loading, setLoading] = useState(!initialDash);
   const [error, setError] = useState('');
   const [quickFilter, setQuickFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
-  const [allQuotes, setAllQuotes] = useState<Quotation[]>([]);
+  const [allQuotes, setAllQuotes] = useState<Quotation[]>(initialDash?.quotes || []);
 
   useEffect(() => {
     if (!user) return;
@@ -72,10 +86,22 @@ export const DashboardPage: React.FC = () => {
         if (active) {
           setData(res);
           setAllQuotes(qRes.quotations);
+          try {
+            if (typeof sessionStorage !== 'undefined') {
+              sessionStorage.setItem(
+                `sta_dash_cache_${user.company_id}`,
+                JSON.stringify({ data: res, quotes: qRes.quotations.slice(0, 60) })
+              );
+            }
+          } catch {
+            // Ignore cache quota error
+          }
         }
       })
       .catch((err) => {
-        if (active) setError(err instanceof Error ? err.message : 'Failed to load dashboard');
+        if (active && !initialDash) {
+          setError(err instanceof Error ? err.message : 'Failed to load dashboard');
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -83,7 +109,7 @@ export const DashboardPage: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [user]);
+  }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loading) {
     return (
@@ -139,14 +165,21 @@ export const DashboardPage: React.FC = () => {
         </div>
         <div className="flex flex-wrap gap-2.5">
           <Link
-            to="/supertravelagency/inquiries/new"
+            to={crmPath('erp')}
+            className="inline-flex items-center gap-2 rounded-xl border border-teal-200 bg-teal-50 px-4 py-2 text-sm font-semibold text-teal-800 hover:bg-teal-100"
+          >
+            <Layers className="w-4 h-4" />
+            ERP &amp; Accounts
+          </Link>
+          <Link
+            to={crmPath('inquiries/new')}
             className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
           >
             <PlusCircle className="w-4 h-4" />
             New Inquiry
           </Link>
           <Link
-            to="/supertravelagency/quotations/new"
+            to={crmPath('quotations/new')}
             className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 shadow-xs"
           >
             <FileText className="w-4 h-4" />
@@ -206,7 +239,7 @@ export const DashboardPage: React.FC = () => {
               </a>
             )}
             <Link
-              to="/supertravelagency/drive-storage"
+              to={crmPath('drive-storage')}
               className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
             >
               {user?.drive_folder_url ? 'Change / Remove Drive' : 'Connect Drive'}
@@ -229,13 +262,13 @@ export const DashboardPage: React.FC = () => {
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <Link
-              to="/supertravelagency/pricing"
+              to={crmPath('pricing')}
               className="rounded-xl border border-teal-300 bg-white px-3 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-50"
             >
               Package Rates
             </Link>
             <Link
-              to="/supertravelagency/plans"
+              to={crmPath('plans')}
               className="rounded-xl bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-800"
             >
               View CRM Plans
@@ -298,7 +331,7 @@ export const DashboardPage: React.FC = () => {
               </div>
               <div className="flex flex-wrap gap-2 md:justify-end">
                 <Link
-                  to="/supertravelagency/revenue"
+                  to={crmPath('revenue')}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-4 py-2 text-xs font-semibold text-white hover:bg-white/25"
                 >
                   <TrendingUp className="w-4 h-4" /> Revenue &amp; Staff Incentives
@@ -308,7 +341,7 @@ export const DashboardPage: React.FC = () => {
 
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
               <Link
-                to="/supertravelagency/templates"
+                to={crmPath('templates')}
                 className="rounded-xl border border-teal-200 bg-teal-50/60 p-3.5 hover:border-teal-500 transition-colors flex items-center gap-3"
               >
                 <Palette className="w-5 h-5 text-teal-700 shrink-0" />
@@ -318,7 +351,7 @@ export const DashboardPage: React.FC = () => {
                 </div>
               </Link>
               <Link
-                to="/supertravelagency/whatsapp"
+                to={crmPath('whatsapp')}
                 className="rounded-xl border border-slate-200 bg-white p-3.5 hover:border-teal-400 transition-colors flex items-center gap-3"
               >
                 <MessageCircle className="w-5 h-5 text-emerald-600 shrink-0" />
@@ -328,7 +361,7 @@ export const DashboardPage: React.FC = () => {
                 </div>
               </Link>
               <Link
-                to="/supertravelagency/confirmations"
+                to={crmPath('confirmations')}
                 className="rounded-xl border border-slate-200 bg-white p-3.5 hover:border-teal-400 transition-colors flex items-center gap-3"
               >
                 <CheckCircle2 className="w-5 h-5 text-sky-600 shrink-0" />
@@ -338,7 +371,7 @@ export const DashboardPage: React.FC = () => {
                 </div>
               </Link>
               <Link
-                to="/supertravelagency/itineraries"
+                to={crmPath('itineraries')}
                 className="rounded-xl border border-slate-200 bg-white p-3.5 hover:border-teal-400 transition-colors flex items-center gap-3"
               >
                 <BookOpen className="w-5 h-5 text-indigo-600 shrink-0" />
@@ -348,7 +381,7 @@ export const DashboardPage: React.FC = () => {
                 </div>
               </Link>
               <Link
-                to="/supertravelagency/gst-invoices"
+                to={crmPath('gst-invoices')}
                 className="rounded-xl border border-slate-200 bg-white p-3.5 hover:border-teal-400 transition-colors flex items-center gap-3"
               >
                 <Receipt className="w-5 h-5 text-amber-600 shrink-0" />
@@ -419,7 +452,7 @@ export const DashboardPage: React.FC = () => {
                         </p>
                       </div>
                       <Link
-                        to="/supertravelagency/revenue"
+                        to={crmPath('revenue')}
                         className="text-xs font-bold text-teal-700 hover:underline"
                       >
                         Full Revenue Report &rarr;
@@ -534,7 +567,7 @@ export const DashboardPage: React.FC = () => {
               <option value="confirmed">Confirmed</option>
               <option value="cancelled">Cancelled</option>
             </select>
-            <Link to="/supertravelagency/clients" className="text-sm font-semibold text-teal-700 hover:underline px-2">
+            <Link to={crmPath('clients')} className="text-sm font-semibold text-teal-700 hover:underline px-2">
               View All →
             </Link>
           </div>
@@ -584,7 +617,7 @@ export const DashboardPage: React.FC = () => {
                     </td>
                     <td className="px-4 py-3 text-right">
                       <Link
-                        to={`/supertravelagency/quotations/new?inquiryId=${inq.id}`}
+                        to={crmPath(`quotations/new?inquiryId=${inq.id}`)}
                         className="inline-flex items-center rounded-lg bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-700 hover:bg-teal-100"
                       >
                         Quote

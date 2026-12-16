@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, Palette } from 'lucide-react';
 import { getTemplateDemoMeta, PDF_TEMPLATES, type PdfQuotationTemplate } from '../lib/pdfTemplates';
+import { useCrmPath } from '../lib/agencySlug';
 
 interface PdfTemplateSelectorProps {
   value: string;
@@ -18,6 +19,7 @@ export const PdfTemplateSelector: React.FC<PdfTemplateSelectorProps> = ({
   onChange,
   compact = false,
 }) => {
+  const { crmPath } = useCrmPath();
   const [category, setCategory] = useState<string>('All');
   const categories = ['All', 'Classic', 'Luxury', 'Regional', 'Modern', 'Minimal', 'Executive'];
 
@@ -40,7 +42,7 @@ export const PdfTemplateSelector: React.FC<PdfTemplateSelectorProps> = ({
             </span>
           </div>
           <Link
-            to="/supertravelagency/templates"
+            to={crmPath('templates')}
             className="text-[11px] font-bold text-teal-700 hover:underline"
           >
             Browse All 24 Demos &rarr;

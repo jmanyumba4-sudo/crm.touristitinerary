@@ -13,6 +13,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useBranding } from '../context/BrandingContext';
 import { useToast } from '../context/ToastContext';
+import { useCrmPath } from '../lib/agencySlug';
 import {
   crmDeleteCustomItinerary,
   crmListCustomItineraries,
@@ -37,6 +38,7 @@ export const CustomItinerariesPage: React.FC = () => {
   const { user } = useAuth();
   const { branding } = useBranding();
   const { showToast } = useToast();
+  const { crmPath } = useCrmPath();
 
   const [items, setItems] = useState<SavedCustomItinerary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -464,7 +466,7 @@ export const CustomItinerariesPage: React.FC = () => {
 
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
                 <Link
-                  to={`/supertravelagency/quotations/new?customItineraryId=${item.id}`}
+                  to={crmPath(`quotations/new?customItineraryId=${item.id}`)}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-800"
                 >
                   <FilePlus2 className="w-3.5 h-3.5" /> Use in Quote

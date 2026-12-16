@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -24,10 +24,13 @@ import {
   BookOpen,
   Receipt,
   MessageCircle,
+  Layers,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useBranding } from '../context/BrandingContext';
 import { useToast } from '../context/ToastContext';
+import { useCrmPath } from '../lib/agencySlug';
+import { preloadAllCrmBundles } from '../lib/preloadCrm';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -39,10 +42,12 @@ export const Layout: React.FC = () => {
   const { branding } = useBranding();
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const { basePath, crmPath } = useCrmPath();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
 
   useEffect(() => {
+    preloadAllCrmBundles();
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
       setInstallPrompt(e as BeforeInstallPromptEvent);
@@ -73,46 +78,47 @@ export const Layout: React.FC = () => {
   const perms = user.permissions;
 
   const navItems = [
-    { to: '/supertravelagency', label: 'Dashboard', icon: LayoutDashboard, show: true },
+    { to: crmPath(), label: 'Dashboard', icon: LayoutDashboard, show: true },
     {
-      to: '/supertravelagency/inquiries/new',
+      to: crmPath('inquiries/new'),
       label: 'New Inquiry',
       icon: PlusCircle,
       show: isAdmin || perms.can_create_inquiry,
     },
-    { to: '/supertravelagency/clients', label: 'Client Management', icon: Users, show: true },
+    { to: crmPath('clients'), label: 'Client Management', icon: Users, show: true },
     {
-      to: '/supertravelagency/quotations/new',
+      to: crmPath('quotations/new'),
       label: 'Quotation Generator',
       icon: FileText,
       show: isAdmin || perms.can_create_quotations,
     },
-    { to: '/supertravelagency/quotations', label: 'Quotation History', icon: History, show: true },
-    { to: '/supertravelagency/templates', label: 'PDF Templates (24 Demos)', icon: Palette, show: true },
-    { to: '/supertravelagency/itineraries', label: 'Custom Itineraries', icon: BookOpen, show: true },
-    { to: '/supertravelagency/confirmations', label: 'Hotel & Driver Dispatch', icon: CheckCircle2, show: true },
-    { to: '/supertravelagency/revenue', label: 'Revenue & Staff Incentives', icon: TrendingUp, show: true },
-    { to: '/supertravelagency/gst-invoices', label: 'GST Invoices & Tax Due', icon: Receipt, show: true },
-    { to: '/supertravelagency/whatsapp', label: 'WhatsApp Integration', icon: MessageCircle, show: true },
-    { to: '/supertravelagency/destinations', label: 'Destinations', icon: MapPin, show: true },
-    { to: '/supertravelagency/hotels', label: 'Hotels', icon: Building2, show: true },
-    { to: '/supertravelagency/vehicles', label: 'Vehicles', icon: Car, show: true },
-    { to: '/supertravelagency/pricing', label: 'Pricing Management', icon: Calculator, show: true },
-    { to: '/supertravelagency/plans', label: 'CRM Plans & Pricing', icon: CreditCard, show: true },
+    { to: crmPath('quotations'), label: 'Quotation History', icon: History, show: true },
+    { to: crmPath('erp'), label: 'ERP & Accounts', icon: Layers, show: true },
+    { to: crmPath('templates'), label: 'PDF Templates (24 Demos)', icon: Palette, show: true },
+    { to: crmPath('itineraries'), label: 'Custom Itineraries', icon: BookOpen, show: true },
+    { to: crmPath('confirmations'), label: 'Hotel & Driver Dispatch', icon: CheckCircle2, show: true },
+    { to: crmPath('revenue'), label: 'Revenue & Staff Incentives', icon: TrendingUp, show: true },
+    { to: crmPath('gst-invoices'), label: 'GST Invoices & Tax Due', icon: Receipt, show: true },
+    { to: crmPath('whatsapp'), label: 'WhatsApp Integration', icon: MessageCircle, show: true },
+    { to: crmPath('destinations'), label: 'Destinations', icon: MapPin, show: true },
+    { to: crmPath('hotels'), label: 'Hotels', icon: Building2, show: true },
+    { to: crmPath('vehicles'), label: 'Vehicles', icon: Car, show: true },
+    { to: crmPath('pricing'), label: 'Pricing Management', icon: Calculator, show: true },
+    { to: crmPath('plans'), label: 'CRM Plans & Pricing', icon: CreditCard, show: true },
     {
-      to: '/supertravelagency/drive-storage',
+      to: crmPath('drive-storage'),
       label: user.drive_folder_url ? 'Google Drive (Connected)' : 'Google Drive & Backup',
       icon: HardDrive,
       show: true,
     },
-    { to: '/supertravelagency/branding', label: 'Branding Settings', icon: Palette, show: isAdmin },
-    { to: '/supertravelagency/users', label: 'User Management', icon: UserCog, show: isAdmin },
-    { to: '/supertravelagency/account', label: 'Account Settings', icon: KeyRound, show: true },
+    { to: crmPath('branding'), label: 'Branding Settings', icon: Palette, show: isAdmin },
+    { to: crmPath('users'), label: 'User Management', icon: UserCog, show: isAdmin },
+    { to: crmPath('account'), label: 'Account Settings', icon: KeyRound, show: true },
   ].filter((item) => item.show);
 
-  const handleLogout = async () => {
-    await logout();
-    navigate('/login');
+  const handleLogout = () => {
+    void logout();
+    navigate('/login', { replace: true });
   };
 
   const sidebarContent = (
@@ -139,7 +145,7 @@ export const Layout: React.FC = () => {
             <NavLink
               key={item.to}
               to={item.to}
-              end={item.to === '/supertravelagency' || item.to === '/supertravelagency/quotations'}
+              end={item.to === basePath || item.to === crmPath('quotations')}
               onClick={() => setMobileOpen(false)}
               className={({ isActive }) =>
                 `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
@@ -167,7 +173,7 @@ export const Layout: React.FC = () => {
             {user.storage_mode === 'company_drive' ? 'Drive Vault' : 'Platform D1'}
           </p>
           <Link
-            to="/supertravelagency/drive-storage"
+            to={crmPath('drive-storage')}
             className={`mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-semibold ${
               user.drive_folder_url ? 'text-emerald-400 hover:text-emerald-300' : 'text-amber-300 hover:text-amber-200'
             }`}
@@ -251,7 +257,7 @@ export const Layout: React.FC = () => {
             Super Travel Agency
           </span>
           <NavLink
-            to="/supertravelagency/quotations/new"
+            to={crmPath('quotations/new')}
             className="rounded-lg px-3 py-1.5 text-xs font-semibold text-white"
             style={{ backgroundColor: branding.primary_color || '#0f766e' }}
           >
@@ -260,7 +266,9 @@ export const Layout: React.FC = () => {
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
-          <Outlet />
+          <Suspense fallback={null}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

@@ -41,6 +41,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useBranding } from '../context/BrandingContext';
 import { useToast } from '../context/ToastContext';
+import { useCrmPath } from '../lib/agencySlug';
 import type {
   AuthUser,
   Destination,
@@ -70,6 +71,7 @@ export const QuotationGeneratorPage: React.FC = () => {
   const { user } = useAuth();
   const { branding } = useBranding();
   const { showToast } = useToast();
+  const { crmPath } = useCrmPath();
 
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
   const [destinations, setDestinations] = useState<Destination[]>([]);
@@ -703,7 +705,7 @@ export const QuotationGeneratorPage: React.FC = () => {
         <div className="flex items-center gap-2">
           {editingQuotationId ? (
             <Link
-              to="/supertravelagency/quotations"
+              to={crmPath('quotations')}
               className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
             >
               ← Back to History
@@ -794,7 +796,7 @@ export const QuotationGeneratorPage: React.FC = () => {
               <MessageCircle className="w-3.5 h-3.5" /> Send via Connected WhatsApp
             </button>
             <Link
-              to="/supertravelagency/confirmations"
+              to={crmPath('confirmations')}
               className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
             >
               Hotel &amp; Driver Dispatch

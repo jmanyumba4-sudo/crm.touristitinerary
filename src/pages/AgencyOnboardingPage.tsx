@@ -1,47 +1,36 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  ArrowRight,
-  Building2,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  FolderGit2,
-  KeyRound,
-  ShieldCheck,
-} from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { LandingHeader } from '../landing/LandingHeader';
 import { LandingFooter } from '../landing/LandingFooter';
+import { LandingIcon } from '../landing/LandingIcons';
+import { CrmActionLink } from '../landing/CrmActionLink';
 import { setPageSeoMeta } from '../landing/seoMeta';
 
 const ONBOARDING_STEPS = [
   {
-    step: 'STEP 01',
-    title: 'Start Your 1-Month Free Trial',
+    step: '1',
+    icon: 'user' as const,
+    title: 'Start Your 30-Day Free Trial',
     desc: 'Submit your agency name, owner full name, Indian city, destination niche, official email, mobile number, and password to unlock full access free for 30 days.',
-    image: '/images/features/feature-easy-trial.svg',
-    alt: '1-Month Free Trial registration form graphic',
   },
   {
-    step: 'STEP 02',
+    step: '2',
+    icon: 'key' as const,
     title: 'Verify Email & Mobile OTP',
     desc: 'Complete quick OTP verification for both email and phone so every listed travel agency remains authentic.',
-    image: '/images/destinations/otp-onboarding-preview.svg',
-    alt: 'OTP verified travel agency onboarding workflow',
   },
   {
-    step: 'STEP 03',
-    title: 'Quick Admin Listing Approval',
-    desc: 'Review completes cleanly — once approved, your entire agency team can log in immediately on desktop or Chrome mobile.',
-    image: '/images/features/feature-lead-guard.svg',
-    alt: 'Admin approval and staff role control dashboard',
+    step: '3',
+    icon: 'shield' as const,
+    title: 'Quick Admin Approval',
+    desc: 'Once verified and approved, your entire agency team can log in immediately on desktop or Chrome mobile.',
   },
   {
-    step: 'STEP 04',
+    step: '4',
+    icon: 'pdf-quotes' as const,
     title: 'Upload Logo & Link Google Drive',
     desc: 'Upload your agency logo for custom A4 PDF headers, attach your Google Drive folder link, and quote Pan-India circuits effortlessly.',
-    image: '/images/features/feature-drive-excel.svg',
-    alt: 'Connect Google Drive folder and export Excel sheets',
   },
 ];
 
@@ -49,7 +38,7 @@ const ONBOARDING_FAQS = [
   {
     question: 'Do we get a 1-Month Free Trial with full access before paying?',
     answer:
-      'Yes! New travel agencies registering on Super Travel Agency CRM get a 1-Month Free Trial with full access to pricing, logo branding, itinerary generation, staff logins, and PDF downloads. Afterward, continue on ₹2,000/month or ₹6,000/year only.',
+      'Yes! New travel agencies registering on Super Travel Agency CRM get a 30-day free trial with full access to pricing, logo branding, itinerary generation, staff logins, and PDF downloads. Afterward, continue on ₹2,000/month or ₹6,000/year only.',
   },
   {
     question: 'Why does Super Travel Agency require Email & Mobile OTP plus Admin Approval?',
@@ -59,7 +48,7 @@ const ONBOARDING_FAQS = [
   {
     question: 'What happens to our client details after our company listing is approved?',
     answer:
-      'External registered agencies store client leads and quotations inside their own company workspace and linked Google Drive folder while central D1 holds only your verified agency profile.',
+      'Your client records remain under your own Google Drive workspace and can be exported to Excel (.xlsx) or CSV anytime. Generated A4 quotation PDFs stay inside your browser.',
   },
 ];
 
@@ -69,256 +58,186 @@ export const AgencyOnboardingPage: React.FC = () => {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
     setPageSeoMeta({
-      title: '1-Month Free Trial (Full Access) & Agency Onboarding | Super Travel Agency',
+      title: 'Agency Onboarding & 30-Day Free Trial — Super Travel CRM',
       description:
-        'Register your Indian travel agency for a 1-Month Free Trial (full access), then ₹2,000/month or ₹6,000/year only. Dual OTP verification, custom logo branding, and Google Drive storage.',
+        'Register your Indian travel agency in 4 easy steps: dual Email & Mobile OTP verification, admin approval, custom logo upload, and Google Drive linking.',
       keywords:
-        'travel agency CRM 1 month free trial, register travel agency CRM India, travel operator software onboarding, B2B travel software ₹6000 yearly, Google Drive travel CRM, Super Travel Agency',
+        'travel agency onboarding India, 30 day free trial travel CRM, Super Travel CRM registration',
     });
-
-    const script = document.createElement('script');
-    script.type = 'application/ld+json';
-    script.id = 'agency-onboarding-jsonld';
-    script.text = JSON.stringify({
-      '@context': 'https://schema.org',
-      '@graph': [
-        {
-          '@type': 'HowTo',
-          name: 'How to Register Your Travel Agency on Super Travel Agency CRM (1-Month Free Trial)',
-          step: ONBOARDING_STEPS.map((s, idx) => ({
-            '@type': 'HowToStep',
-            position: idx + 1,
-            name: s.title,
-            text: s.desc,
-          })),
-        },
-        {
-          '@type': 'FAQPage',
-          mainEntity: ONBOARDING_FAQS.map((f) => ({
-            '@type': 'Question',
-            name: f.question,
-            acceptedAnswer: { '@type': 'Answer', text: f.answer },
-          })),
-        },
-      ],
-    });
-    document.head.appendChild(script);
-    return () => {
-      document.getElementById('agency-onboarding-jsonld')?.remove();
-    };
   }, []);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen w-full bg-[#FBF8F3] text-[#10282B]">
       <LandingHeader />
 
       <main>
-        <section className="border-b border-slate-200 bg-gradient-to-br from-slate-950 via-teal-950 to-slate-900 py-14 text-white lg:py-16">
-          <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
-            <div className="lg:col-span-7">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-400/30 bg-teal-500/10 px-3.5 py-1 text-xs font-semibold text-teal-200">
-                <Building2 className="h-3.5 w-3.5" />
-                1-Month Free Trial (Full Access) &middot; &#8377;2,000/mo or &#8377;6,000/yr
-              </span>
-              <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-5xl">
-                Onboard Your Travel Agency in 4 Easy Steps
-              </h1>
-              <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-300">
-                Register your company profile, verify email &amp; phone OTPs, upload your agency logo
-                for A4 PDFs, and enjoy 30 days of full CRM access free before choosing monthly (&#8377;2,000) or yearly (&#8377;6,000).
-              </p>
-              <div className="mt-7 flex flex-wrap gap-3">
-                <Link
-                  to="/login?tab=register"
-                  className="inline-flex items-center gap-2 rounded-xl bg-teal-500 px-6 py-3 text-sm font-bold text-slate-950 hover:bg-teal-400"
-                >
-                  Start 1-Month Free Trial
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-                <Link
-                  to="/login"
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 py-3 text-sm font-semibold text-white hover:bg-white/20"
-                >
-                  Already Approved? Login
-                </Link>
-              </div>
-            </div>
-            <div className="lg:col-span-5">
-              <div className="overflow-hidden rounded-2xl border border-white/15 bg-slate-900 shadow-2xl">
-                <img
-                  src="/images/features/hero-agency-onboarding.svg"
-                  alt="4-step travel agency onboarding portal showing registration, dual OTP verification, admin approval, and Google Drive linking"
-                  className="aspect-[3/2] w-full object-contain"
-                  fetchPriority="high"
-                  decoding="async"
-                />
-              </div>
-            </div>
+        {/* Hero */}
+        <section className="mx-auto max-w-[1200px] px-5 pb-[72px] pt-10 sm:px-8">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#D9D2C5] bg-white px-3.5 py-1.5 text-[13px] font-semibold text-[#0B6B6A]">
+            <span className="h-2 w-2 rounded-full bg-[#0B6B6A]" />
+            30-Day Free Trial &middot; Dual OTP Verified
+          </div>
+          <h1 className="font-display mt-4 max-w-[840px] text-[36px] font-bold leading-[1.08] tracking-[-0.02em] sm:text-[52px]">
+            Onboard your travel agency in 4 simple steps
+          </h1>
+          <p className="mt-4 max-w-[680px] text-[18px] leading-[1.6] text-[#3C5256]">
+            Register with your agency details, verify Email &amp; Mobile OTP, upload your logo, and
+            send your first branded A4 PDF quote the same day.
+          </p>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <CrmActionLink
+              to="/login?tab=register"
+              className="rounded-[12px] bg-[#0B6B6A] px-7 py-3.5 text-[16px] font-semibold text-white no-underline shadow-[0_6px_20px_-4px_rgba(11,107,106,0.35)] transition hover:bg-[#08504F] hover:text-white"
+            >
+              Start 30-day free trial
+            </CrmActionLink>
+            <CrmActionLink
+              to="/login"
+              className="rounded-[12px] border-2 border-[#10282B] bg-white/60 px-6 py-3 text-[16px] font-semibold text-[#10282B] no-underline transition hover:bg-[#E3EFEE]"
+            >
+              Already approved? Login
+            </CrmActionLink>
           </div>
         </section>
 
-        <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-            {ONBOARDING_STEPS.map((step) => (
-              <article
-                key={step.step}
-                className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
-              >
-                <div className="h-44 w-full overflow-hidden bg-slate-100">
-                  <img
-                    src={step.image}
-                    alt={step.alt}
-                    className="h-full w-full object-cover"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </div>
-                <div className="flex flex-1 flex-col p-5">
-                  <span className="text-xs font-extrabold tracking-wider text-teal-700">
-                    {step.step}
-                  </span>
-                  <h2 className="mt-2 text-base font-bold text-slate-900">{step.title}</h2>
-                  <p className="mt-2 text-xs leading-relaxed text-slate-600">{step.desc}</p>
-                </div>
-              </article>
-            ))}
-          </div>
-
-          <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
-            <div className="rounded-2xl border border-slate-200 bg-white p-6">
-              <KeyRound className="h-6 w-6 text-teal-700" />
-              <h3 className="mt-3 text-sm font-bold text-slate-900">Dual OTP Trust Layer</h3>
-              <p className="mt-1.5 text-xs text-slate-600">
-                Both business email and phone OTPs validate ownership before approval.
-              </p>
-            </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-6">
-              <ShieldCheck className="h-6 w-6 text-teal-700" />
-              <h3 className="mt-3 text-sm font-bold text-slate-900">Your Own Agency Logo &amp; Brand</h3>
-              <p className="mt-1.5 text-xs text-slate-600">
-                Upload your logo once so every PDF quote showcases your brand professionally.
-              </p>
-            </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-6">
-              <FolderGit2 className="h-6 w-6 text-teal-700" />
-              <h3 className="mt-3 text-sm font-bold text-slate-900">Company Drive Ownership</h3>
-              <p className="mt-1.5 text-xs text-slate-600">
-                Attach your Google Drive link so client records stay solely under your company’s control.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section className="border-y border-slate-200 bg-white py-14">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 sm:p-8">
-                <span className="inline-block rounded-md bg-teal-100 px-2.5 py-1 text-[11px] font-extrabold text-teal-900">
-                  3-Minute Pre-Registration Checklist
-                </span>
-                <h2 className="mt-3 text-2xl font-extrabold text-slate-900">
-                  What to Keep Ready Before Starting Your 1-Month Free Trial
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                  Onboarding is built for busy travel owners. Keep these five quick details ready so your listing passes OTP verification and gets approved smoothly:
-                </p>
-                <ul className="mt-5 space-y-3 text-sm leading-relaxed text-slate-700">
-                  <li>&bull; <strong>Registered Agency Name &amp; City:</strong> Your official tour company name and operating city in India (e.g., Siliguri, Gangtok, Srinagar, Shimla, Kochi, Jaipur).</li>
-                  <li>&bull; <strong>Active Email &amp; Mobile Number:</strong> Used for Dual OTP identity confirmation so only real travel operators receive dashboard access.</li>
-                  <li>&bull; <strong>Company Logo Image (PNG/JPG):</strong> Used automatically on top of every A4 quotation PDF you generate and share on WhatsApp.</li>
-                  <li>&bull; <strong>Your Company Google Drive Folder URL:</strong> Optional link attached to your profile so client inquiry exports remain cleanly organized inside your own company workspace.</li>
-                  <li>&bull; <strong>Primary Indian Tourist Circuits:</strong> Pick your focus destinations — from Sikkim, Darjeeling, Meghalaya, and Arunachal to Kashmir, Himachal, Rajasthan, Goa, Kerala, and Andaman.</li>
-                </ul>
-              </div>
-
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 sm:p-8">
-                <span className="inline-block rounded-md bg-teal-100 px-2.5 py-1 text-[11px] font-extrabold text-teal-900">
-                  30-Day Full-Access Trial Roadmap
-                </span>
-                <h2 className="mt-3 text-2xl font-extrabold text-slate-900">
-                  How Agencies Use Their 1-Month Free Trial (Week 1 to Week 4)
-                </h2>
-                <div className="mt-5 space-y-4">
-                  <div className="rounded-xl border border-slate-200 bg-white p-4">
-                    <h3 className="text-sm font-bold text-slate-900">Week 1 &middot; Verification, Logo Branding &amp; Tariffs</h3>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                      Complete registration + dual OTP verification, upload your company logo, set your brand color, and enter hotel/vehicle tariffs across India.
-                    </p>
-                  </div>
-                  <div className="rounded-xl border border-slate-200 bg-white p-4">
-                    <h3 className="text-sm font-bold text-slate-900">Week 2 &middot; Live WhatsApp Branded A4 PDF Quoting</h3>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                      Quote real client inquiries with instant package &amp; per-person pricing breakdowns and customize day-wise itineraries cleanly.
-                    </p>
-                  </div>
-                  <div className="rounded-xl border border-slate-200 bg-white p-4">
-                    <h3 className="text-sm font-bold text-slate-900">Week 3 &middot; Multi-Staff Accounts &amp; Lead Follow-Ups</h3>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                      Onboard sales counselors with custom permissions, monitor Pending/Confirmed/Cancelled inquiries, and export Excel (<code>.xlsx</code>) into Google Drive.
-                    </p>
-                  </div>
-                  <div className="rounded-xl border border-slate-200 bg-white p-4">
-                    <h3 className="text-sm font-bold text-slate-900">Week 4 &amp; Beyond &middot; Pick Monthly (&#8377;2,000) or Yearly (&#8377;6,000 Only)</h3>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                      Review booking speed gains across your entire first free month, then continue flexibly at &#8377;2,000/month or save &#8377;18,000 with the Yearly Plan at &#8377;6,000/year.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-8 rounded-2xl border border-teal-200 bg-gradient-to-r from-teal-950 to-slate-900 p-6 text-white sm:p-8">
-              <h2 className="text-xl font-extrabold">
-                Full Transparency: Your Leads Stay Under Your Control — Zero Server PDF Storage
-              </h2>
-              <p className="mt-2 max-w-4xl text-sm leading-relaxed text-slate-300">
-                Unlike heavy enterprise CRMs that lock client data behind expensive storage tiers, Super Travel Agency CRM only maintains verified business listings on the central portal. Generated A4 PDFs stay strictly inside your Chrome/browser during download and are never permanently saved on central servers, while external companies link their own Google Drive workspace and export Excel files anytime.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section className="mx-auto max-w-4xl px-4 pb-16 sm:px-6 lg:px-8">
-          <h2 className="text-center text-2xl font-bold text-slate-900">
-            Onboarding &amp; 1-Month Free Trial FAQs
-          </h2>
-          <div className="mt-8 space-y-3">
-            {ONBOARDING_FAQS.map((faq, idx) => {
-              const isOpen = openFaq === idx;
-              return (
+        {/* 4 Onboarding Steps */}
+        <section className="bg-[#E3EFEE] px-5 py-16 sm:px-8">
+          <div className="mx-auto max-w-[1200px]">
+            <h2 className="font-display text-[28px] font-bold sm:text-[36px]">
+              Your 4-step agency setup
+            </h2>
+            <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
+              {ONBOARDING_STEPS.map((item) => (
                 <div
-                  key={faq.question}
-                  className="overflow-hidden rounded-2xl border border-slate-200 bg-white"
+                  key={item.step}
+                  className="flex flex-col gap-2.5 rounded-[16px] border border-[#cde0de] bg-white p-6"
                 >
-                  <button
-                    type="button"
-                    onClick={() => setOpenFaq(isOpen ? null : idx)}
-                    className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold text-slate-900 hover:bg-slate-50"
-                    aria-expanded={isOpen}
-                  >
-                    <span>{faq.question}</span>
-                    {isOpen ? (
-                      <ChevronUp className="h-4 w-4 shrink-0 text-teal-700" />
-                    ) : (
-                      <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
-                    )}
-                  </button>
-                  {isOpen && (
-                    <div className="border-t border-slate-100 px-5 py-4 text-xs leading-relaxed text-slate-600">
-                      {faq.answer}
-                    </div>
-                  )}
+                  <div className="flex items-center justify-between">
+                    <span className="font-display flex h-10 w-10 items-center justify-center rounded-full bg-[#10282B] text-[18px] font-bold text-white">
+                      {item.step}
+                    </span>
+                    <LandingIcon slug={item.icon} size={24} stroke="#0B6B6A" />
+                  </div>
+                  <h3 className="font-display mt-1 text-[19px] font-bold text-[#10282B]">
+                    {item.title}
+                  </h3>
+                  <p className="text-[14px] leading-[1.55] text-[#3C5256]">{item.desc}</p>
                 </div>
-              );
-            })}
+              ))}
+            </div>
           </div>
-          <div className="mt-8 text-center">
+        </section>
+
+        {/* Checklist & Roadmap */}
+        <section className="border-b border-[#E6DFD2] bg-white px-5 py-16 sm:px-8">
+          <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-8 lg:grid-cols-2">
+            <div className="rounded-[20px] border border-[#E6DFD2] bg-[#FBF8F3] p-6 sm:p-8">
+              <span className="rounded-[8px] bg-[#E3EFEE] px-3 py-1 text-[12px] font-semibold text-[#0B6B6A]">
+                3-Minute Pre-Registration Checklist
+              </span>
+              <h2 className="font-display mt-3 text-[24px] font-bold text-[#10282B]">
+                What to keep ready before starting
+              </h2>
+              <ul className="mt-4 space-y-3 text-[15px] leading-[1.6] text-[#3C5256]">
+                <li>
+                  &bull; <strong>Registered Agency Name &amp; City:</strong> Your official tour
+                  company name and operating city in India.
+                </li>
+                <li>
+                  &bull; <strong>Active Email &amp; Mobile Number:</strong> Used for Dual OTP
+                  identity confirmation.
+                </li>
+                <li>
+                  &bull; <strong>Company Logo Image (PNG/JPG):</strong> Displayed on top of every
+                  branded A4 PDF quote.
+                </li>
+                <li>
+                  &bull; <strong>Google Drive Folder Link:</strong> Optional link so client exports
+                  stay organized in your own Drive.
+                </li>
+                <li>
+                  &bull; <strong>Primary Indian Circuits:</strong> Select the regions your agency
+                  quotes most.
+                </li>
+              </ul>
+            </div>
+
+            <div className="rounded-[20px] bg-[#10282B] p-6 text-white sm:p-8">
+              <span className="rounded-[8px] bg-[#1E4A4E] px-3 py-1 text-[12px] font-semibold text-[#F2A33A]">
+                30-Day Full-Access Trial Roadmap
+              </span>
+              <h2 className="font-display mt-3 text-[24px] font-bold text-white">
+                How agencies use Week 1 to Week 4
+              </h2>
+              <div className="mt-4 space-y-3">
+                {[
+                  {
+                    w: 'Week 1 · Verification, Logo & Tariffs',
+                    d: 'Complete OTP verification, upload your logo, and save your hotel & cab rates.',
+                  },
+                  {
+                    w: 'Week 2 · Live WhatsApp Branded Quotes',
+                    d: 'Quote real inquiries with instant package splits and customize day-wise itineraries.',
+                  },
+                  {
+                    w: 'Week 3 · Staff Accounts & Confirmations',
+                    d: 'Add staff logins with permissions, send hotel/driver confirmations, and export Excel.',
+                  },
+                  {
+                    w: 'Week 4 · Continue at ₹2,000/mo or ₹6,000/yr',
+                    d: 'Pick Monthly or save ₹18,000/year with the Yearly Plan.',
+                  },
+                ].map((row) => (
+                  <div
+                    key={row.w}
+                    className="rounded-[12px] border border-[#3B6064] bg-[#1E4A4E]/70 p-4"
+                  >
+                    <h3 className="font-display text-[15px] font-bold text-white">{row.w}</h3>
+                    <p className="mt-1 text-[13px] text-[#C9DADB]">{row.d}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* FAQs */}
+        <section className="mx-auto flex max-w-[860px] flex-col gap-3 px-5 py-16 sm:px-8">
+          <h2 className="font-display mb-2 text-[28px] font-bold sm:text-[32px]">
+            Onboarding &amp; Trial FAQs
+          </h2>
+          {ONBOARDING_FAQS.map((faq, idx) => {
+            const isOpen = openFaq === idx;
+            return (
+              <div key={faq.question} className="border-t border-[#D9D2C5] pb-2 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setOpenFaq(isOpen ? null : idx)}
+                  aria-expanded={isOpen}
+                  className="flex w-full cursor-pointer items-center justify-between gap-4 text-left"
+                >
+                  <h3 className="font-display text-[18px] font-bold text-[#10282B]">
+                    {faq.question}
+                  </h3>
+                  <ChevronDown
+                    className={`h-5 w-5 shrink-0 text-[#0B6B6A] transition ${
+                      isOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+                {isOpen && (
+                  <p className="mt-2 text-[15px] leading-[1.6] text-[#3C5256]">{faq.answer}</p>
+                )}
+              </div>
+            );
+          })}
+
+          <div className="mt-6 text-center">
             <Link
               to="/crm-benefits"
-              className="inline-flex items-center gap-2 text-xs font-bold text-teal-700 hover:text-teal-800"
+              className="text-[15px] font-semibold text-[#0B6B6A] no-underline hover:underline"
             >
-              <CheckCircle2 className="h-4 w-4" />
-              Explore Full CRM Benefits &rarr;
+              Explore Full CRM Benefits →
             </Link>
           </div>
         </section>

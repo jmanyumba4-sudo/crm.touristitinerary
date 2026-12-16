@@ -17,6 +17,8 @@ import {
   User,
 } from 'lucide-react';
 import { ApiError, apiRequest } from '../lib/api';
+import { getCrmBasePath, toAgencySlug } from '../lib/agencySlug';
+import { preloadAllCrmBundles } from '../lib/preloadCrm';
 import { useAuth } from '../context/AuthContext';
 import { useBranding } from '../context/BrandingContext';
 import { useToast } from '../context/ToastContext';
@@ -41,6 +43,13 @@ export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
 
   const [mode, setMode] = useState<AuthMode>(initialTab);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      preloadAllCrmBundles();
+    }, 40);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (searchParams.get('tab') === 'register' && mode === 'login') {
@@ -91,13 +100,13 @@ export const LoginPage: React.FC = () => {
           setSubmitting(false);
           return;
         }
-        await setupAdmin({ fullName, email, phone, password });
+        const createdAdmin = await setupAdmin({ fullName, email, phone, password });
         showToast('Agency Admin account created! Welcome to Super Travel Agency CRM.');
-        navigate('/supertravelagency', { replace: true });
+        navigate(getCrmBasePath(createdAdmin), { replace: true });
       } else {
-        await login(email, password);
-        showToast('Logged in to Super Travel Agency CRM!');
-        navigate('/supertravelagency', { replace: true });
+        const loggedInUser = await login(email, password);
+        showToast(`Welcome to ${loggedInUser.company_name || 'Super Travel Agency'} CRM!`);
+        navigate(getCrmBasePath(loggedInUser), { replace: true });
       }
     } catch (err) {
       if (err instanceof ApiError && err.status === 403 && err.data.pendingAdminApproval) {
@@ -534,6 +543,9 @@ export const LoginPage: React.FC = () => {
                     className="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2 text-sm"
                   />
                 </div>
+                <p className="mt-1 text-[11px] font-medium text-teal-700 truncate">
+                  CRM URL: crm-touristitinerary.vercel.app/{toAgencySlug(companyName || 'your-agency')}
+                </p>
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Owner Name *</label>

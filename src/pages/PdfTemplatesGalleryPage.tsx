@@ -5,6 +5,7 @@ import { PdfTemplateDemoCard } from '../components/PdfTemplateDemoCard';
 import { useAuth } from '../context/AuthContext';
 import { useBranding } from '../context/BrandingContext';
 import { useToast } from '../context/ToastContext';
+import { useCrmPath } from '../lib/agencySlug';
 import { generateQuotationPdf } from '../lib/pdfGenerator';
 import {
   getTemplateDemoMeta,
@@ -22,6 +23,7 @@ export const PdfTemplatesGalleryPage: React.FC = () => {
   const { branding, setDefaultPdfTemplate } = useBranding();
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const { crmPath } = useCrmPath();
 
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('All');
@@ -229,7 +231,7 @@ export const PdfTemplatesGalleryPage: React.FC = () => {
             onPreview={() => setPreviewTemplate(tpl)}
             onUseInQuote={() => {
               setDefaultPdfTemplate(tpl.id);
-              navigate(`/supertravelagency/quotations/new?templateId=${tpl.id}`);
+              navigate(crmPath(`quotations/new?templateId=${tpl.id}`));
             }}
             onDownloadSample={() => {
               if (!downloadingId) handleDownloadSamplePdf(tpl);
@@ -432,7 +434,7 @@ export const PdfTemplatesGalleryPage: React.FC = () => {
                     setDefaultPdfTemplate(previewTemplate.id);
                     const id = previewTemplate.id;
                     setPreviewTemplate(null);
-                    navigate(`/supertravelagency/quotations/new?templateId=${id}`);
+                    navigate(crmPath(`quotations/new?templateId=${id}`));
                   }}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 text-xs font-bold text-white hover:bg-teal-800"
                 >

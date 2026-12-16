@@ -13,6 +13,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useBranding } from '../context/BrandingContext';
 import { useToast } from '../context/ToastContext';
+import { useCrmPath } from '../lib/agencySlug';
 import { dispatchWhatsAppMessage } from '../lib/whatsapp';
 import {
   crmGetWhatsAppConfig,
@@ -28,6 +29,7 @@ export const ConfirmedDispatchesPage: React.FC = () => {
   const { user } = useAuth();
   const { branding } = useBranding();
   const { showToast } = useToast();
+  const { crmPath } = useCrmPath();
 
   const [dispatches, setDispatches] = useState<TourBookingDispatch[]>([]);
   const [unconfirmedQuotes, setUnconfirmedQuotes] = useState<Quotation[]>([]);
@@ -173,7 +175,7 @@ export const ConfirmedDispatchesPage: React.FC = () => {
           </p>
         </div>
         <Link
-          to="/supertravelagency/whatsapp"
+          to={crmPath('whatsapp')}
           className="inline-flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-900 hover:bg-emerald-100"
         >
           <MessageCircle className="w-4 h-4" /> WhatsApp Connection Settings
@@ -242,7 +244,7 @@ export const ConfirmedDispatchesPage: React.FC = () => {
                     <Save className="w-3.5 h-3.5" /> Save Changes
                   </button>
                   <Link
-                    to={`/supertravelagency/gst-invoices?quotationId=${d.quotation_id}`}
+                    to={crmPath(`gst-invoices?quotationId=${d.quotation_id}`)}
                     className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
                   >
                     <FileSpreadsheet className="w-3.5 h-3.5" /> Create GST Invoice

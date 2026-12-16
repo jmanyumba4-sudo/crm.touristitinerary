@@ -10,6 +10,7 @@ import {
 } from '../lib/workspaceStore';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useCrmPath } from '../lib/agencySlug';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { StatusBadge } from '../components/StatusBadge';
 import type { Inquiry, InquiryStatus } from '../types';
@@ -17,6 +18,7 @@ import type { Inquiry, InquiryStatus } from '../types';
 export const ClientsPage: React.FC = () => {
   const { user } = useAuth();
   const { showToast } = useToast();
+  const { crmPath } = useCrmPath();
 
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -171,7 +173,7 @@ export const ClientsPage: React.FC = () => {
             </>
           )}
           <Link
-            to="/supertravelagency/inquiries/new"
+            to={crmPath('inquiries/new')}
             className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800"
           >
             <PlusCircle className="w-4 h-4" />
@@ -298,7 +300,7 @@ export const ClientsPage: React.FC = () => {
                     <td className="px-4 py-3 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1.5">
                         <Link
-                          to={`/supertravelagency/quotations/new?inquiryId=${inq.id}`}
+                          to={crmPath(`quotations/new?inquiryId=${inq.id}`)}
                           className="rounded-lg bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-700 hover:bg-teal-100"
                         >
                           Quote

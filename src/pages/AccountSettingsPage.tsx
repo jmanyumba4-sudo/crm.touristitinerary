@@ -4,10 +4,12 @@ import { CreditCard, KeyRound, ShieldCheck } from 'lucide-react';
 import { apiRequest } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useCrmPath } from '../lib/agencySlug';
 
 export const AccountSettingsPage: React.FC = () => {
   const { user } = useAuth();
   const { showToast } = useToast();
+  const { crmPath } = useCrmPath();
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -130,7 +132,7 @@ export const AccountSettingsPage: React.FC = () => {
           </div>
         </div>
         <Link
-          to="/supertravelagency/plans"
+          to={crmPath('plans')}
           className="rounded-xl bg-teal-700 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-800 shrink-0 text-center"
         >
           View CRM Plans &rarr;

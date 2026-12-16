@@ -1,5 +1,18 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { apiRequest, clearCsrfToken, getGasApiUrl, setCsrfToken } from '../lib/api';
+import { toAgencySlug } from '../lib/agencySlug';
+import {
+  ApiError,
+  apiRequest,
+  clearCsrfToken,
+  getGasApiUrl,
+  getStoredGasToken,
+  readCachedAuthUser,
+  readCachedNeedsSetup,
+  setCsrfToken,
+  writeCachedAuthUser,
+  writeCachedNeedsSetup,
+} from '../lib/api';
+import { clearWorkspaceMemoryCache, prewarmWorkspace } from '../lib/workspaceStore';
 import type { AuthUser } from '../types';
 
 interface AuthContextValue {
@@ -7,54 +20,150 @@ interface AuthContextValue {
   loading: boolean;
   needsSetup: boolean;
   refreshSession: () => Promise<void>;
-  login: (email: string, password: string) => Promise<void>;
-  setupAdmin: (payload: { fullName: string; email: string; phone: string; password: string }) => Promise<void>;
+  login: (email: string, password: string) => Promise<AuthUser>;
+  setupAdmin: (payload: { fullName: string; email: string; phone: string; password: string }) => Promise<AuthUser>;
   setAuthenticatedSession: (user: AuthUser, csrfToken: string) => void;
   logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function enrichUserSlug(u: AuthUser): AuthUser {
+  return u.company_slug ? u : { ...u, company_slug: toAgencySlug(u.company_name) };
+}
+
+function getInitialAuthSnapshot(): {
+  user: AuthUser | null;
+  needsSetup: boolean;
+  needsBlockingRestore: boolean;
+} {
+  const isGas = Boolean(getGasApiUrl());
+  const hasGasToken = Boolean(getStoredGasToken());
+  const cachedUser = readCachedAuthUser();
+  const cachedNeedsSetup = readCachedNeedsSetup();
+
+  if (cachedUser && (!isGas || hasGasToken)) {
+    return { user: enrichUserSlug(cachedUser), needsSetup: false, needsBlockingRestore: false };
+  }
+
+  return {
+    user: null,
+    needsSetup: cachedNeedsSetup,
+    needsBlockingRestore: isGas && hasGasToken && !cachedUser,
+  };
+}
+
+const PUBLIC_MARKETING_PREFIXES = [
+  '/destinations',
+  '/how-it-works',
+  '/features',
+  '/crm-benefits',
+  '/agency-onboarding',
+  '/founder',
+  '/privacy-policy',
+  '/terms-and-conditions',
+  '/contact',
+];
+
+function isCrmOrAuthRoute(): boolean {
+  if (typeof window === 'undefined') return false;
+  const { pathname, hostname } = window.location;
+  if (hostname === 'crm-touristitinerary.vercel.app') return true;
+  if (pathname === '/' || PUBLIC_MARKETING_PREFIXES.some((p) => pathname.startsWith(p))) {
+    return false;
+  }
+  return true;
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [needsSetup, setNeedsSetup] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const initial = getInitialAuthSnapshot();
+  const [user, setUser] = useState<AuthUser | null>(initial.user);
+  const [needsSetup, setNeedsSetup] = useState(initial.needsSetup);
+  const [loading, setLoading] = useState(initial.needsBlockingRestore);
 
-  const refreshSession = useCallback(async () => {
-    setLoading(true);
+  const refreshSession = useCallback(async (force = false) => {
+    const isGas = Boolean(getGasApiUrl());
+    const hasGasToken = Boolean(getStoredGasToken());
+    const cachedUser = readCachedAuthUser();
+
+    if (!force && !cachedUser && !hasGasToken && !isCrmOrAuthRoute()) {
+      setLoading(false);
+      return;
+    }
+
+    if (force && !cachedUser) {
+      setLoading(true);
+    }
+
     try {
-      const isGas = Boolean(getGasApiUrl());
-      const hasGasToken =
-        typeof sessionStorage !== 'undefined' && Boolean(sessionStorage.getItem('sta_gas_auth_token'));
-
-      if (isGas && hasGasToken) {
-        try {
-          const me = await apiRequest<{ user: AuthUser; csrfToken: string }>('/api/auth/me');
-          setNeedsSetup(false);
-          setUser(me.user);
-          setCsrfToken(me.csrfToken);
-          return;
-        } catch {
-          setUser(null);
-          clearCsrfToken();
+      if (isGas) {
+        if (hasGasToken) {
+          try {
+            const me = await apiRequest<{ user: AuthUser; csrfToken: string }>('/api/auth/me', {
+              timeoutMs: 8000,
+            });
+            const normalizedUser = enrichUserSlug(me.user);
+            setNeedsSetup(false);
+            writeCachedNeedsSetup(false);
+            setUser(normalizedUser);
+            writeCachedAuthUser(normalizedUser);
+            setCsrfToken(me.csrfToken);
+            prewarmWorkspace(normalizedUser);
+            return;
+          } catch (err) {
+            if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+              setUser(null);
+              clearCsrfToken();
+              clearWorkspaceMemoryCache();
+            }
+            return;
+          }
         }
-      }
 
-      const setupRes = await apiRequest<{ needsSetup: boolean }>('/api/auth/setup-status');
-      setNeedsSetup(setupRes.needsSetup);
-      if (setupRes.needsSetup || (isGas && !hasGasToken)) {
-        setUser(null);
-        clearCsrfToken();
+        try {
+          const setupRes = await apiRequest<{ needsSetup: boolean }>('/api/auth/setup-status', {
+            timeoutMs: 4500,
+          });
+          setNeedsSetup(setupRes.needsSetup);
+          writeCachedNeedsSetup(setupRes.needsSetup);
+        } catch {
+          // Keep current state
+        }
+        if (!cachedUser) {
+          setUser(null);
+        }
         return;
       }
 
-      try {
-        const me = await apiRequest<{ user: AuthUser; csrfToken: string }>('/api/auth/me');
-        setUser(me.user);
-        setCsrfToken(me.csrfToken);
-      } catch {
-        setUser(null);
-        clearCsrfToken();
+      const [setupOutcome, meOutcome] = await Promise.allSettled([
+        apiRequest<{ needsSetup: boolean }>('/api/auth/setup-status', { timeoutMs: 4000 }),
+        apiRequest<{ user: AuthUser; csrfToken: string }>('/api/auth/me', { timeoutMs: 4000 }),
+      ]);
+
+      if (setupOutcome.status === 'fulfilled') {
+        setNeedsSetup(setupOutcome.value.needsSetup);
+        writeCachedNeedsSetup(setupOutcome.value.needsSetup);
+        if (setupOutcome.value.needsSetup) {
+          setUser(null);
+          clearCsrfToken();
+          clearWorkspaceMemoryCache();
+          return;
+        }
+      }
+
+      if (meOutcome.status === 'fulfilled') {
+        const normalizedUser = enrichUserSlug(meOutcome.value.user);
+        setUser(normalizedUser);
+        writeCachedAuthUser(normalizedUser);
+        setCsrfToken(meOutcome.value.csrfToken);
+        prewarmWorkspace(normalizedUser);
+      } else {
+        const err = meOutcome.reason;
+        if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+          setUser(null);
+          clearCsrfToken();
+          clearWorkspaceMemoryCache();
+        }
       }
     } finally {
       setLoading(false);
@@ -62,46 +171,75 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   useEffect(() => {
-    refreshSession();
+    refreshSession(false);
   }, [refreshSession]);
 
-  const login = useCallback(async (email: string, password: string) => {
+  const login = useCallback(async (email: string, password: string): Promise<AuthUser> => {
     const res = await apiRequest<{ user: AuthUser; csrfToken: string }>('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     });
-    setUser(res.user);
+    const normalizedUser = enrichUserSlug(res.user);
+    setUser(normalizedUser);
+    writeCachedAuthUser(normalizedUser);
     setCsrfToken(res.csrfToken);
     setNeedsSetup(false);
+    writeCachedNeedsSetup(false);
+    prewarmWorkspace(normalizedUser);
+    return normalizedUser;
   }, []);
 
   const setupAdmin = useCallback(
-    async (payload: { fullName: string; email: string; phone: string; password: string }) => {
+    async (payload: { fullName: string; email: string; phone: string; password: string }): Promise<AuthUser> => {
       const res = await apiRequest<{ user: AuthUser; csrfToken: string }>('/api/auth/setup', {
         method: 'POST',
         body: JSON.stringify(payload),
       });
-      setUser(res.user);
+      const normalizedUser = enrichUserSlug(res.user);
+      setUser(normalizedUser);
+      writeCachedAuthUser(normalizedUser);
       setCsrfToken(res.csrfToken);
       setNeedsSetup(false);
+      writeCachedNeedsSetup(false);
+      prewarmWorkspace(normalizedUser);
+      return normalizedUser;
     },
     []
   );
 
   const setAuthenticatedSession = useCallback((nextUser: AuthUser, csrfToken: string) => {
-    setUser(nextUser);
+    const normalizedUser = enrichUserSlug(nextUser);
+    setUser(normalizedUser);
+    writeCachedAuthUser(normalizedUser);
     setCsrfToken(csrfToken);
     setNeedsSetup(false);
+    writeCachedNeedsSetup(false);
+    prewarmWorkspace(normalizedUser);
   }, []);
 
   const logout = useCallback(async () => {
-    try {
-      await apiRequest('/api/auth/logout', { method: 'POST' });
-    } finally {
-      setUser(null);
-      clearCsrfToken();
+    // 0ms instant logout: clear state & caches immediately, revoke server session in background
+    const prevUser = user;
+    setUser(null);
+    clearWorkspaceMemoryCache();
+    if (typeof sessionStorage !== 'undefined' && prevUser) {
+      try {
+        sessionStorage.removeItem(`sta_dash_cache_${prevUser.company_id}`);
+      } catch {
+        // Ignore
+      }
     }
-  }, []);
+    if (typeof localStorage !== 'undefined') {
+      try {
+        localStorage.removeItem('sta_cached_branding_v1');
+      } catch {
+        // Ignore
+      }
+    }
+    const firePromise = apiRequest('/api/auth/logout', { method: 'POST', timeoutMs: 4000 }).catch(() => {});
+    clearCsrfToken();
+    void firePromise;
+  }, [user]);
 
   return (
     <AuthContext.Provider
@@ -109,7 +247,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         user,
         loading,
         needsSetup,
-        refreshSession,
+        refreshSession: () => refreshSession(true),
         login,
         setupAdmin,
         setAuthenticatedSession,

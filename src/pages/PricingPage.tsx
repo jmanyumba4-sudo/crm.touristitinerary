@@ -9,6 +9,7 @@ import {
 import { formatINR } from '../lib/pricing';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useCrmPath } from '../lib/agencySlug';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { StatusBadge } from '../components/StatusBadge';
 import type { PricingRule } from '../types';
@@ -51,6 +52,7 @@ const EMPTY_RULE: RuleForm = {
 export const PricingPage: React.FC = () => {
   const { user } = useAuth();
   const { showToast } = useToast();
+  const { crmPath } = useCrmPath();
 
   const [rules, setRules] = useState<PricingRule[]>([]);
   const [loading, setLoading] = useState(true);
@@ -138,7 +140,7 @@ export const PricingPage: React.FC = () => {
           </div>
         </div>
         <Link
-          to="/supertravelagency/plans"
+          to={crmPath('plans')}
           className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-800 shrink-0"
         >
           View Plan Options &rarr;

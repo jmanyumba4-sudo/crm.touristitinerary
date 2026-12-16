@@ -2,9 +2,11 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Calculator, CheckCircle2, CreditCard, Mail, Sparkles } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useCrmPath } from '../lib/agencySlug';
 
 export const PlansPricingPage: React.FC = () => {
   const { user } = useAuth();
+  const { crmPath } = useCrmPath();
   if (!user) return null;
 
   const agencyParam = encodeURIComponent(user.company_name || 'My Travel Agency');
@@ -39,7 +41,7 @@ export const PlansPricingPage: React.FC = () => {
           </p>
         </div>
         <Link
-          to="/supertravelagency/pricing"
+          to={crmPath('pricing')}
           className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
         >
           <Calculator className="w-4 h-4 text-teal-700" />
