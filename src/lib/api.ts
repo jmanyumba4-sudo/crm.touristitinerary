@@ -112,6 +112,28 @@ export function getGasApiUrl(): string {
   return '';
 }
 
+let lastGasWarmMs = 0;
+
+/** Pre-warms Google Apps Script container in background so login/API has zero cold start. */
+export function warmGasBackend(): void {
+  if (typeof fetch === 'undefined') return;
+  const gasUrl = getGasApiUrl();
+  if (!gasUrl) return;
+  const now = Date.now();
+  if (now - lastGasWarmMs < 90_000) return;
+  lastGasWarmMs = now;
+  try {
+    const sep = gasUrl.includes('?') ? '&' : '?';
+    void fetch(`${gasUrl}${sep}ping=1`, {
+      method: 'GET',
+      mode: 'no-cors',
+      cache: 'no-store',
+    }).catch(() => {});
+  } catch {
+    // Ignore pre-warm errors
+  }
+}
+
 export async function apiRequest<T>(
   path: string,
   options: ApiRequestOptions = {}

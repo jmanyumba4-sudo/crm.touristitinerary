@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { warmGasBackend } from '../lib/api';
 import { preloadCrmCoreBundles, preloadLoginBundle } from '../lib/preloadCrm';
 
 interface CrmActionLinkProps {
@@ -13,6 +14,7 @@ const CRM_ORIGIN = 'https://crm-touristitinerary.vercel.app';
 let prefetchedRemote = false;
 
 function warmCrmRoute(): void {
+  warmGasBackend();
   preloadLoginBundle();
   preloadCrmCoreBundles();
   if (typeof window !== 'undefined' && window.location.hostname === 'touristitinerary.vercel.app' && !prefetchedRemote) {

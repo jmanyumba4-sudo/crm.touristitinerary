@@ -80,6 +80,21 @@ export const BrandingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     applyThemeColors(branding);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onSync = (e: Event) => {
+      const detail = (e as CustomEvent<Partial<AgencyBranding>>).detail;
+      if (!detail) return;
+      setBranding((prev) => {
+        const merged = { ...prev, ...detail };
+        applyThemeColors(merged);
+        return merged;
+      });
+    };
+    window.addEventListener('sta:branding-sync', onSync);
+    return () => window.removeEventListener('sta:branding-sync', onSync);
+  }, []);
+
   const setDefaultPdfTemplate = useCallback(
     (templateId: string) => {
       if (user?.company_id && typeof localStorage !== 'undefined') {

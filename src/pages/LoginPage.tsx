@@ -16,7 +16,7 @@ import {
   ShieldCheck,
   User,
 } from 'lucide-react';
-import { ApiError, apiRequest } from '../lib/api';
+import { ApiError, apiRequest, warmGasBackend } from '../lib/api';
 import { getCrmBasePath, toAgencySlug } from '../lib/agencySlug';
 import { preloadAllCrmBundles } from '../lib/preloadCrm';
 import { useAuth } from '../context/AuthContext';
@@ -45,6 +45,7 @@ export const LoginPage: React.FC = () => {
   const [mode, setMode] = useState<AuthMode>(initialTab);
 
   useEffect(() => {
+    warmGasBackend();
     const timer = window.setTimeout(() => {
       preloadAllCrmBundles();
     }, 40);

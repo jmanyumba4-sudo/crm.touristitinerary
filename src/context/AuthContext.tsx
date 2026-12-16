@@ -13,7 +13,25 @@ import {
   writeCachedNeedsSetup,
 } from '../lib/api';
 import { clearWorkspaceMemoryCache, prewarmWorkspace } from '../lib/workspaceStore';
-import type { AuthUser } from '../types';
+import type { AgencyBranding, AuthUser } from '../types';
+
+const BRANDING_EVENT = 'sta:branding-sync';
+const CACHED_BRANDING_KEY = 'sta_cached_branding_v1';
+
+function syncBundledBranding(branding?: Partial<AgencyBranding> | null): void {
+  if (!branding || typeof localStorage === 'undefined') return;
+  try {
+    const prevRaw = localStorage.getItem(CACHED_BRANDING_KEY);
+    const prev = prevRaw ? (JSON.parse(prevRaw) as Partial<AgencyBranding>) : {};
+    const merged = { ...prev, ...branding };
+    localStorage.setItem(CACHED_BRANDING_KEY, JSON.stringify(merged));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(BRANDING_EVENT, { detail: merged }));
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 interface AuthContextValue {
   user: AuthUser | null;
@@ -99,7 +117,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (isGas) {
         if (hasGasToken) {
           try {
-            const me = await apiRequest<{ user: AuthUser; csrfToken: string }>('/api/auth/me', {
+            const me = await apiRequest<{
+              user: AuthUser;
+              csrfToken: string;
+              branding?: Partial<AgencyBranding>;
+            }>('/api/auth/me', {
               timeoutMs: 8000,
             });
             const normalizedUser = enrichUserSlug(me.user);
@@ -108,6 +130,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setUser(normalizedUser);
             writeCachedAuthUser(normalizedUser);
             setCsrfToken(me.csrfToken);
+            if (me.branding) syncBundledBranding(me.branding);
             prewarmWorkspace(normalizedUser);
             return;
           } catch (err) {
@@ -175,11 +198,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [refreshSession]);
 
   const login = useCallback(async (email: string, password: string): Promise<AuthUser> => {
-    const res = await apiRequest<{ user: AuthUser; csrfToken: string }>('/api/auth/login', {
+    const res = await apiRequest<{
+      user: AuthUser;
+      csrfToken: string;
+      branding?: Partial<AgencyBranding>;
+    }>('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     });
     const normalizedUser = enrichUserSlug(res.user);
+    if (res.branding) syncBundledBranding(res.branding);
     setUser(normalizedUser);
     writeCachedAuthUser(normalizedUser);
     setCsrfToken(res.csrfToken);
