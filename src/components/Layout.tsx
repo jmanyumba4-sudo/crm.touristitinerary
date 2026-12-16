@@ -125,9 +125,9 @@ export const Layout: React.FC = () => {
     <div className="flex h-full flex-col bg-slate-900 text-slate-100">
       <div className="flex items-center gap-3 border-b border-slate-800 px-5 py-4">
         <img
-          src={branding.logo_data_url || '/images/super-tourist-place-logo.png'}
-          alt={branding.agency_name || 'Super Travel Agency'}
-          className="h-11 w-auto max-w-[110px] rounded-lg object-contain bg-white p-1 shrink-0"
+          src={branding.logo_data_url || '/images/tourist-itinerary-logo.png'}
+          alt={branding.agency_name || 'Tourist Itinerary'}
+          className="h-11 w-auto max-w-[116px] rounded-lg object-contain bg-white p-1 shrink-0"
         />
         <div className="min-w-0">
           <p className="truncate text-sm font-bold text-white">Super Travel Agency</p>

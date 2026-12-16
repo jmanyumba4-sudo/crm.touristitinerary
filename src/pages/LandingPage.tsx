@@ -238,9 +238,9 @@ export const LandingPage: React.FC = () => {
                 {/* Agency Logo + Pax */}
                 <div className="flex items-center justify-between gap-2 border-b border-[#E6DFD2] pb-2.5">
                   <img
-                    src="/images/super-tourist-place-logo.png"
-                    alt="Agency logo preview"
-                    className="h-7 w-auto object-contain mix-blend-multiply"
+                    src="/images/tourist-itinerary-logo.png"
+                    alt="Tourist Itinerary — Agency logo preview"
+                    className="h-7 w-auto object-contain"
                   />
                   <span className="rounded-full bg-[#E3EFEE] px-2.5 py-1 text-[11px] font-semibold text-[#0B6B6A]">
                     2 Adults · 1 Child

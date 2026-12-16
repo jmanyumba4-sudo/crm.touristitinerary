@@ -356,9 +356,9 @@ export const LoginPage: React.FC = () => {
         {/* Platform Portal Header */}
         <div className="text-center mb-5">
           <img
-            src={branding.logo_data_url || '/images/super-tourist-place-logo.png'}
-            alt="Super Travel Agency"
-            className="mx-auto mb-3 h-16 w-auto max-w-[220px] object-contain"
+            src={branding.logo_data_url || '/images/tourist-itinerary-logo.png'}
+            alt="Tourist Itinerary"
+            className="mx-auto mb-3 h-16 w-auto max-w-[240px] object-contain"
           />
           <h1 className="text-2xl font-bold text-slate-900">Super Travel Agency</h1>
           <p className="text-xs font-semibold text-teal-700 mt-0.5">Founder: Tafazzul Aman</p>

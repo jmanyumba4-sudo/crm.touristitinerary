@@ -16,13 +16,13 @@ export const SuperTravelLogo: React.FC<SuperTouristLogoProps> = ({
       }`}
     >
       <img
-        src="/images/super-tourist-place-logo.png"
-        alt="Super Tourist Place — Discover More. Travel Better."
-        width={144}
-        height={48}
+        src="/images/tourist-itinerary-logo.png"
+        alt="Tourist Itinerary — Discover More. Travel Better."
+        width={176}
+        height={44}
         style={{ height: `${height}px`, width: 'auto' }}
         decoding="async"
-        className={`object-contain ${variant === 'light' ? 'mix-blend-multiply' : ''}`}
+        className="object-contain"
       />
     </div>
   );

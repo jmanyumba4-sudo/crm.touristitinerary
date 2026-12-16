@@ -23,7 +23,7 @@ export function buildLandingJsonLd(): Record<string, unknown> {
         slogan: 'Discover More. Travel Better.',
         alternateName: 'Super Travel Agency CRM',
         url: origin,
-        logo: `${origin}/images/super-tourist-place-logo.png`,
+        logo: `${origin}/images/tourist-itinerary-logo.png`,
         founder: {
           '@type': 'Person',
           name: 'Tafazzul Aman',
@@ -84,7 +84,7 @@ export function buildLandingJsonLd(): Record<string, unknown> {
         '@type': 'TravelAgency',
         name: 'Super Tourist Place — Pan-India Network',
         url: origin,
-        logo: `${origin}/images/super-tourist-place-logo.png`,
+        logo: `${origin}/images/tourist-itinerary-logo.png`,
         founder: { '@type': 'Person', name: 'Tafazzul Aman' },
         areaServed: [
           'Sikkim',

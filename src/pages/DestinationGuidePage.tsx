@@ -249,9 +249,9 @@ export const DestinationGuidePage: React.FC = () => {
                   <div className="rounded-[12px] bg-[#FBF8F3] p-4 text-[#10282B]">
                     <div className="flex items-center justify-between border-b border-[#E6DFD2] pb-2">
                       <img
-                        src="/images/super-tourist-place-logo.png"
-                        alt="Agency branding preview"
-                        className="h-5 w-auto object-contain mix-blend-multiply"
+                        src="/images/tourist-itinerary-logo.png"
+                        alt="Tourist Itinerary — Agency branding preview"
+                        className="h-6 w-auto object-contain"
                       />
                       <span className="text-[11px] font-semibold text-[#3C5256]">A4 PDF</span>
                     </div>
