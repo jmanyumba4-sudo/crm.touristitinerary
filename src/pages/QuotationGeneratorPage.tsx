@@ -2,15 +2,20 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
+  Bot,
   Calendar,
+  Copy,
   CopyPlus,
   Download,
   Edit3,
   FileText,
+  KeyRound,
+  Loader2,
   MessageCircle,
   Plus,
   Sparkles,
   Trash2,
+  Wand2,
 } from 'lucide-react';
 import {
   crmGetInquiry,
@@ -26,6 +31,12 @@ import {
   crmSaveQuotation,
 } from '../lib/workspaceStore';
 import { apiRequest } from '../lib/api';
+import {
+  generateAiQuotationDraft,
+  getSavedLocalGeminiKey,
+  MissingGeminiKeyError,
+  saveLocalGeminiKey,
+} from '../lib/aiQuotation';
 import { PdfTemplateSelector } from '../components/PdfTemplateSelector';
 import { dispatchWhatsAppMessage } from '../lib/whatsapp';
 import { getUniqueTourVisuals } from '../lib/destinationImages';
@@ -135,6 +146,12 @@ export const QuotationGeneratorPage: React.FC = () => {
   const [staffList, setStaffList] = useState<AuthUser[]>([]);
   const [assignedStaffId, setAssignedStaffId] = useState(user?.id || '');
   const [waConfig, setWaConfig] = useState<WhatsAppIntegrationConfig | null>(null);
+  const [aiGenerating, setAiGenerating] = useState(false);
+  const [aiTripStyle, setAiTripStyle] = useState('Family & Sightseeing');
+  const [aiWhatsappPitch, setAiWhatsappPitch] = useState('');
+  const [aiModelUsed, setAiModelUsed] = useState('');
+  const [aiKeyInput, setAiKeyInput] = useState(() => getSavedLocalGeminiKey());
+  const [showAiKeyPrompt, setShowAiKeyPrompt] = useState(false);
 
   useEffect(() => {
     if (initialQuotationId) return;
@@ -464,6 +481,77 @@ export const QuotationGeneratorPage: React.FC = () => {
     showToast('Day-wise itinerary regenerated from selected destinations.');
   };
 
+  const handleAiGenerateQuotation = async (overrideKey?: string) => {
+    if (selectedDestNames.length === 0) {
+      showToast('Select at least one destination first.', 'error');
+      return;
+    }
+
+    setAiGenerating(true);
+    try {
+      const hotelsSummary = hotelLines.length
+        ? hotelLines
+            .map((h) => `${h.hotelName} (${h.destination}, ${h.nights}N ${h.mealPlan})`)
+            .join('; ')
+        : '';
+      const vehiclesSummary = vehicleLines.length
+        ? vehicleLines.map((v) => `${v.vehicleName} x${v.quantity}`).join(', ')
+        : '';
+
+      const draft = await generateAiQuotationDraft(
+        {
+          destinations: selectedDestNames,
+          nights,
+          days,
+          adults,
+          children,
+          startDate,
+          endDate,
+          pickupLocation,
+          dropLocation,
+          clientName: clientName.trim() || 'Valued Guest',
+          tripStyle: aiTripStyle,
+          hotelsSummary,
+          vehiclesSummary,
+          specialRequirements: internalNotes.trim(),
+          agencyName: user?.company_name || 'Super Travel Agency',
+        },
+        overrideKey
+      );
+
+      if (draft.itinerary.length > 0) {
+        setItinerary(draft.itinerary);
+      }
+      if (draft.inclusions) {
+        setInclusions(draft.inclusions);
+      }
+      if (draft.exclusions) {
+        setExclusions(draft.exclusions);
+      }
+      setAiWhatsappPitch(draft.whatsappPitch || '');
+      setAiModelUsed(draft.modelUsed || 'gemini-2.5-flash');
+      setShowAiKeyPrompt(false);
+      showToast(
+        `AI generated ${draft.itinerary.length}-day itinerary, inclusions & WhatsApp pitch (${draft.modelUsed})!`
+      );
+    } catch (err) {
+      if (err instanceof MissingGeminiKeyError) {
+        setShowAiKeyPrompt(true);
+        showToast(
+          'Add GEMINI_API_KEY on server or paste your Gemini key in the AI Key box below.',
+          'error'
+        );
+      } else {
+        showToast(
+          err instanceof Error ? err.message : 'Could not generate AI quotation.',
+          'error'
+        );
+      }
+    } finally {
+      setAiGenerating(false);
+    }
+  };
+
   const addHotelLine = (hotelId?: string) => {
     const h = hotelsCatalog.find((item) => item.id === hotelId) || hotelsCatalog[0];
     setHotelLines((prev) => [
@@ -702,7 +790,20 @@ export const QuotationGeneratorPage: React.FC = () => {
             Configure hotels, vehicles, pricing & day-wise itinerary, then download A4 PDF directly in browser.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={aiGenerating}
+            onClick={() => handleAiGenerateQuotation()}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-95 disabled:opacity-60"
+          >
+            {aiGenerating ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Wand2 className="w-4 h-4" />
+            )}
+            {aiGenerating ? 'Generating AI Draft...' : 'AI Draft with Gemini'}
+          </button>
           {editingQuotationId ? (
             <Link
               to={crmPath('quotations')}
@@ -1586,6 +1687,31 @@ export const QuotationGeneratorPage: React.FC = () => {
                 >
                   Save to Custom Library
                 </button>
+                <select
+                  value={aiTripStyle}
+                  onChange={(e) => setAiTripStyle(e.target.value)}
+                  className="rounded-xl border border-violet-200 bg-violet-50 px-2.5 py-1.5 text-xs font-semibold text-violet-900"
+                  title="AI Trip Style"
+                >
+                  <option value="Family & Sightseeing">Family & Sightseeing</option>
+                  <option value="Honeymoon & Romantic">Honeymoon & Romantic</option>
+                  <option value="Adventure & Hills">Adventure & Hills</option>
+                  <option value="Luxury & Leisure">Luxury & Leisure</option>
+                  <option value="Group / Corporate">Group / Corporate</option>
+                </select>
+                <button
+                  type="button"
+                  disabled={aiGenerating}
+                  onClick={() => handleAiGenerateQuotation()}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:opacity-95 disabled:opacity-60"
+                >
+                  {aiGenerating ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Bot className="w-3.5 h-3.5" />
+                  )}
+                  {aiGenerating ? 'Writing with Gemini...' : 'Generate with AI (Gemini)'}
+                </button>
                 <button
                   type="button"
                   onClick={handleRegenerateItinerary}
@@ -1617,6 +1743,114 @@ export const QuotationGeneratorPage: React.FC = () => {
             </div>
 
             <div className="space-y-3">
+              {showAiKeyPrompt && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-900">
+                      <KeyRound className="w-3.5 h-3.5" />
+                      Connect Google AI Studio API Key (Saved only in this browser)
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setShowAiKeyPrompt(false)}
+                      className="text-xs font-semibold text-amber-700 hover:underline"
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-amber-800">
+                    The backend deployment does not have <code>GEMINI_API_KEY</code> set yet. Paste your key once below to run AI directly, or set <code>GEMINI_API_KEY</code> in Cloudflare/Apps Script secrets.
+                  </p>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="password"
+                      value={aiKeyInput}
+                      onChange={(e) => setAiKeyInput(e.target.value)}
+                      placeholder="Paste Google AI Studio key..."
+                      className="flex-1 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs"
+                    />
+                    <button
+                      type="button"
+                      disabled={aiGenerating || !aiKeyInput.trim()}
+                      onClick={() => {
+                        const trimmed = aiKeyInput.trim();
+                        saveLocalGeminiKey(trimmed);
+                        handleAiGenerateQuotation(trimmed);
+                      }}
+                      className="rounded-lg bg-amber-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-amber-800 disabled:opacity-50"
+                    >
+                      Save & Generate
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {aiWhatsappPitch && (
+                <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3.5 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-900">
+                      <Bot className="w-3.5 h-3.5" />
+                      AI WhatsApp Sales Pitch {aiModelUsed ? `(${aiModelUsed})` : ''}
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            await navigator.clipboard.writeText(aiWhatsappPitch);
+                            showToast('AI WhatsApp pitch copied!');
+                          } catch {
+                            showToast('Copy failed — select and copy text manually.', 'error');
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-indigo-800 hover:bg-indigo-100"
+                      >
+                        <Copy className="w-3 h-3" /> Copy Pitch
+                      </button>
+                      {(whatsapp || phone) && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const targetNum = (whatsapp || phone).trim();
+                            if (!user || !waConfig) {
+                              const digits = targetNum.replace(/\D/g, '');
+                              const waNum = digits.length === 10 ? `91${digits}` : digits;
+                              window.open(
+                                `https://wa.me/${waNum}?text=${encodeURIComponent(aiWhatsappPitch)}`,
+                                '_blank',
+                                'noopener,noreferrer'
+                              );
+                              showToast('Opened WhatsApp pitch for client.');
+                              return;
+                            }
+                            const res = await dispatchWhatsAppMessage({
+                              user,
+                              config: waConfig,
+                              recipientType: 'client',
+                              recipientName: clientName.trim() || 'Guest',
+                              recipientPhone: targetNum,
+                              relatedCode: editingQuotationCode || 'AI-DRAFT',
+                              message: aiWhatsappPitch,
+                            });
+                            if (res.mode === 'cloud_api' && res.ok) {
+                              showToast(`Sent AI pitch directly via WhatsApp Cloud API to ${targetNum}!`);
+                            } else if (res.ok) {
+                              showToast('Opened WhatsApp pitch for client.');
+                            } else {
+                              showToast(res.error || 'WhatsApp dispatch failed.', 'error');
+                            }
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700"
+                        >
+                          <MessageCircle className="w-3 h-3" /> Send Pitch
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <p className="whitespace-pre-line text-xs text-slate-700">{aiWhatsappPitch}</p>
+                </div>
+              )}
+
               {itinerary.map((day, idx) => (
                 <div key={idx} className="rounded-xl border border-slate-200 p-3.5 bg-slate-50/70 space-y-2">
                   <div className="flex items-center justify-between gap-2">
