@@ -1,4 +1,5 @@
 import { apiRequest, ApiError, getGasApiUrl } from './api';
+import { PAN_INDIA_DEFAULT_DESTINATIONS } from './panIndiaDestinations';
 
 function trackActivityBg(action: string, details: string) {
   if (!getGasApiUrl()) return;
@@ -527,6 +528,10 @@ export async function crmCreateInquiry(
     drop_location: String(body.drop_location || ''),
     destinations_json: JSON.stringify(dests),
     destinations_text: dests.join(', '),
+    selected_sightseeing_json:
+      body.selected_sightseeing && typeof body.selected_sightseeing === 'object'
+        ? JSON.stringify(body.selected_sightseeing)
+        : undefined,
     special_requirements: String(body.special_requirements || ''),
     internal_notes: String(body.internal_notes || ''),
     status: 'pending',
@@ -573,6 +578,10 @@ export async function crmUpdateInquiry(
     drop_location: String(body.drop_location || ''),
     destinations_json: JSON.stringify(dests),
     destinations_text: dests.join(', '),
+    selected_sightseeing_json:
+      body.selected_sightseeing && typeof body.selected_sightseeing === 'object'
+        ? JSON.stringify(body.selected_sightseeing)
+        : ws.inquiries[idx].selected_sightseeing_json,
     special_requirements: String(body.special_requirements || ''),
     internal_notes: String(body.internal_notes || ''),
     status: (body.status as InquiryStatus) || ws.inquiries[idx].status,
@@ -1109,37 +1118,62 @@ export async function crmDeleteQuotation(user: AuthUser, id: string): Promise<vo
   trackActivityBg('QUOTATION_DELETED', `Deleted quotation ${id.slice(0, 8)}`);
 }
 
+function filterAndDedupeDestinations(
+  items: Destination[],
+  filters: { region?: string; q?: string; activeOnly?: boolean }
+): Destination[] {
+  const seen = new Set<string>();
+  const out: Destination[] = [];
+  const ql = (filters.q || '').trim().toLowerCase();
+
+  for (const d of items) {
+    const key = d.name.trim().toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+
+    if (filters.activeOnly && d.is_active !== 1) continue;
+    if (filters.region && d.region !== filters.region) continue;
+    if (
+      ql &&
+      !d.name.toLowerCase().includes(ql) &&
+      !d.state_or_area.toLowerCase().includes(ql) &&
+      !d.description.toLowerCase().includes(ql)
+    ) {
+      continue;
+    }
+    out.push(d);
+  }
+  return out;
+}
+
 // DESTINATIONS (Global Pan-India Catalog + Company Custom Destinations)
 export async function crmListDestinations(
   user: AuthUser,
   filters: { region?: string; q?: string; activeOnly?: boolean } = {}
 ): Promise<{ destinations: Destination[] }> {
+  if (isCompanyDriveMode(user)) {
+    const ws = await readWorkspace(user);
+    const merged = [...(ws.customDestinations || []), ...PAN_INDIA_DEFAULT_DESTINATIONS];
+    return { destinations: filterAndDedupeDestinations(merged, filters) };
+  }
+
   const params = new URLSearchParams();
   if (filters.region) params.set('region', filters.region);
   if (filters.q) params.set('q', filters.q);
   if (filters.activeOnly) params.set('activeOnly', 'true');
 
-  const res = await apiRequest<{ destinations: Destination[] }>(
-    `/api/destinations?${params.toString()}`
-  );
-  if (!isCompanyDriveMode(user)) {
-    return res;
-  }
-
-  const ws = await readWorkspace(user);
-  let custom = [...(ws.customDestinations || [])];
-  if (filters.activeOnly) custom = custom.filter((d) => d.is_active === 1);
-  if (filters.region) custom = custom.filter((d) => d.region === filters.region);
-  if (filters.q) {
-    const ql = filters.q.toLowerCase();
-    custom = custom.filter(
-      (d) =>
-        d.name.toLowerCase().includes(ql) ||
-        d.state_or_area.toLowerCase().includes(ql) ||
-        d.description.toLowerCase().includes(ql)
+  try {
+    const res = await apiRequest<{ destinations: Destination[] }>(
+      `/api/destinations?${params.toString()}`
     );
+    const serverDests = Array.isArray(res.destinations) ? res.destinations : [];
+    const merged = [...serverDests, ...PAN_INDIA_DEFAULT_DESTINATIONS];
+    return { destinations: filterAndDedupeDestinations(merged, filters) };
+  } catch {
+    return {
+      destinations: filterAndDedupeDestinations(PAN_INDIA_DEFAULT_DESTINATIONS, filters),
+    };
   }
-  return { destinations: [...custom, ...res.destinations] };
 }
 
 export async function crmSaveDestination(

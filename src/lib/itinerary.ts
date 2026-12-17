@@ -67,15 +67,27 @@ export function generateDraftItinerary(params: {
   pickupLocation: string;
   dropLocation: string;
   selectedDestinations: Destination[];
+  selectedSightseeing?: Record<string, string[]>;
 }): ItineraryDay[] {
   const totalDays = Math.max(1, Math.min(30, params.days || 1));
   const dests = params.selectedDestinations;
   const pickup = params.pickupLocation || 'Arrival Point';
   const drop = params.dropLocation || 'Departure Point';
+  const customMap = params.selectedSightseeing || {};
+
+  const resolveSpotsForDest = (d: Destination): string[] => {
+    if (Object.prototype.hasOwnProperty.call(customMap, d.name)) {
+      return uniqueStrings(customMap[d.name] || []);
+    }
+    return uniqueStrings(parseJsonArray<string>(d.attractions_json));
+  };
 
   if (totalDays === 1) {
     const allAttractions = uniqueStrings(
-      dests.flatMap((d) => [d.name, ...parseJsonArray<string>(d.attractions_json)])
+      dests.flatMap((d) => {
+        const chosen = resolveSpotsForDest(d);
+        return [d.name, ...chosen];
+      })
     );
     const primary = dests[0];
     const formatted = formatSightseeingBlock(
@@ -113,15 +125,66 @@ export function generateDraftItinerary(params: {
 
   const candidateBlocks: CandidateBlock[] = [];
   for (const d of dests) {
+    const hasCustomSelection = Object.prototype.hasOwnProperty.call(customMap, d.name);
+    const chosenAttractions = resolveSpotsForDest(d);
     const templates = parseJsonArray<SuggestedDayTemplate>(d.suggested_itinerary_json);
-    const attractions = parseJsonArray<string>(d.attractions_json);
 
-    if (templates.length > 0) {
+    if (hasCustomSelection) {
+      // Strictly honor the user's manually selected sightseeing spots for this destination
+      if (chosenAttractions.length > 4) {
+        const mid = Math.ceil(chosenAttractions.length / 2);
+        const firstHalf = chosenAttractions.slice(0, mid);
+        const secondHalf = chosenAttractions.slice(mid);
+
+        const f1 = formatSightseeingBlock(
+          `${d.name} Sightseeing — Part 1`,
+          `Explore top sightseeing spots in and around ${d.name}.`,
+          firstHalf,
+          d.seasonal_advisory
+        );
+        candidateBlocks.push({
+          destName: d.name,
+          title: `${d.name} Sightseeing & Highlights`,
+          description: f1.description,
+          activities: f1.activities,
+          seasonalNote: f1.seasonalNote,
+        });
+
+        const f2 = formatSightseeingBlock(
+          `${d.name} Excursion & Sightseeing — Part 2`,
+          `Continue exploring ${d.name} landmarks and viewpoints.`,
+          secondHalf,
+          d.seasonal_advisory
+        );
+        candidateBlocks.push({
+          destName: d.name,
+          title: `${d.name} Excursions & Local Points`,
+          description: f2.description,
+          activities: f2.activities,
+          seasonalNote: f2.seasonalNote,
+        });
+      } else {
+        const formatted = formatSightseeingBlock(
+          `${d.name} Full-Day Sightseeing`,
+          chosenAttractions.length > 0
+            ? `Enjoy a curated sightseeing tour of ${d.name} covering your selected highlights.`
+            : `${d.name} arrival, leisure exploration, and overnight stay.`,
+          chosenAttractions,
+          d.seasonal_advisory
+        );
+        candidateBlocks.push({
+          destName: d.name,
+          title: `${d.name} Sightseeing Tour`,
+          description: formatted.description,
+          activities: formatted.activities,
+          seasonalNote: formatted.seasonalNote,
+        });
+      }
+    } else if (templates.length > 0) {
       templates.forEach((tpl, idx) => {
         const mergedSpots = uniqueStrings([
           ...(Array.isArray(tpl.activities) ? tpl.activities : []),
-          // Include full attraction list on the primary sightseeing template day (or single-template destinations)
-          ...(idx === templates.length - 1 ? attractions : []),
+          ...(idx === templates.length - 1 ? chosenAttractions : []),
         ]);
         const formatted = formatSightseeingBlock(
           tpl.dayTitle || `${d.name} Sightseeing`,
@@ -141,7 +204,7 @@ export function generateDraftItinerary(params: {
       const formatted = formatSightseeingBlock(
         `${d.name} Sightseeing`,
         d.description,
-        attractions.length > 0 ? attractions : [d.name],
+        chosenAttractions.length > 0 ? chosenAttractions : [d.name],
         d.seasonal_advisory
       );
       candidateBlocks.push({
@@ -156,7 +219,7 @@ export function generateDraftItinerary(params: {
 
   const firstDest = dests[0];
   const lastDest = dests[dests.length - 1] || firstDest;
-  const firstAttractions = firstDest ? parseJsonArray<string>(firstDest.attractions_json).slice(0, 2) : [];
+  const firstAttractions = firstDest ? resolveSpotsForDest(firstDest).slice(0, 2) : [];
 
   const result: ItineraryDay[] = [];
 
@@ -237,7 +300,7 @@ export function generateDraftItinerary(params: {
       } else {
         // More days than blocks: add a relaxed leisure/excursion day for the active hub
         const hub = dests[i % dests.length] || firstDest;
-        const hubSpots = hub ? parseJsonArray<string>(hub.attractions_json) : [];
+        const hubSpots = hub ? resolveSpotsForDest(hub) : [];
         const formatted = formatSightseeingBlock(
           `${hub?.name || 'Local'} Exploration & Leisure`,
           `Leisure morning and optional sightseeing around ${hub?.name || 'local viewpoints'}, local markets, and cafes.`,

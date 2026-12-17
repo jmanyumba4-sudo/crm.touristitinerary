@@ -149,6 +149,7 @@ export interface Inquiry {
   drop_location: string;
   destinations_json: string;
   destinations_text: string;
+  selected_sightseeing_json?: string;
   special_requirements: string;
   internal_notes: string;
   status: InquiryStatus;

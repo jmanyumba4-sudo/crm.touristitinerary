@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   Bot,
@@ -34,9 +34,10 @@ import { apiRequest } from '../lib/api';
 import {
   generateAiQuotationDraft,
   getSavedLocalGeminiKey,
-  MissingGeminiKeyError,
   saveLocalGeminiKey,
 } from '../lib/aiQuotation';
+import { DestinationSightseeingSelector } from '../components/DestinationSightseeingSelector';
+import { POPULAR_INDIA_HUBS } from '../lib/panIndiaDestinations';
 import { PdfTemplateSelector } from '../components/PdfTemplateSelector';
 import { dispatchWhatsAppMessage } from '../lib/whatsapp';
 import { getUniqueTourVisuals } from '../lib/destinationImages';
@@ -74,6 +75,10 @@ import type {
 
 export const QuotationGeneratorPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const routeLocation = useLocation();
+  const initialLocationState = (routeLocation.state || {}) as {
+    selectedSightseeing?: Record<string, string[]>;
+  };
   const initialInquiryId = searchParams.get('inquiryId') || '';
   const initialQuotationId = searchParams.get('quotationId') || '';
   const initialCustomItineraryId = searchParams.get('customItineraryId') || '';
@@ -108,8 +113,10 @@ export const QuotationGeneratorPage: React.FC = () => {
   const [pickupLocation, setPickupLocation] = useState('NJP / Bagdogra Airport (IXB)');
   const [dropLocation, setDropLocation] = useState('NJP / Bagdogra Airport (IXB)');
   const [selectedDestNames, setSelectedDestNames] = useState<string[]>(['Gangtok']);
-  const [destSearch, setDestSearch] = useState('');
-  const [destRegionFilter, setDestRegionFilter] = useState('');
+  const [selectedSightseeing, setSelectedSightseeing] = useState<Record<string, string[]>>(
+    () => initialLocationState.selectedSightseeing || {}
+  );
+  const [itineraryBuildMode, setItineraryBuildMode] = useState<'auto' | 'manual'>('auto');
 
   // Pricing State
   const [calculationMode, setCalculationMode] = useState<'itemized_fixed' | 'per_person_base'>('itemized_fixed');
@@ -242,6 +249,16 @@ export const QuotationGeneratorPage: React.FC = () => {
       dests = inq.destinations_text.split(',').map((s) => s.trim()).filter(Boolean);
     }
     setSelectedDestNames(dests);
+    if (inq.selected_sightseeing_json) {
+      try {
+        const parsedSpots = JSON.parse(inq.selected_sightseeing_json) as Record<string, string[]>;
+        if (parsedSpots && typeof parsedSpots === 'object') {
+          setSelectedSightseeing(parsedSpots);
+        }
+      } catch {
+        // ignore invalid sightseeing json
+      }
+    }
     setInternalNotes(inq.internal_notes || '');
   };
 
@@ -470,15 +487,17 @@ export const QuotationGeneratorPage: React.FC = () => {
   );
 
   const handleRegenerateItinerary = () => {
+    setItineraryBuildMode('manual');
     const generated = generateDraftItinerary({
       days,
       startDate,
       pickupLocation,
       dropLocation,
       selectedDestinations: selectedDestinationObjects,
+      selectedSightseeing,
     });
     setItinerary(generated);
-    showToast('Day-wise itinerary regenerated from selected destinations.');
+    showToast('Itinerary built directly from your selected destinations & sightseeing points!');
   };
 
   const handleAiGenerateQuotation = async (overrideKey?: string) => {
@@ -487,6 +506,7 @@ export const QuotationGeneratorPage: React.FC = () => {
       return;
     }
 
+    setItineraryBuildMode('auto');
     setAiGenerating(true);
     try {
       const hotelsSummary = hotelLines.length
@@ -501,6 +521,8 @@ export const QuotationGeneratorPage: React.FC = () => {
       const draft = await generateAiQuotationDraft(
         {
           destinations: selectedDestNames,
+          selectedSightseeing,
+          selectedDestinationObjects,
           nights,
           days,
           adults,
@@ -529,24 +551,18 @@ export const QuotationGeneratorPage: React.FC = () => {
         setExclusions(draft.exclusions);
       }
       setAiWhatsappPitch(draft.whatsappPitch || '');
-      setAiModelUsed(draft.modelUsed || 'gemini-2.5-flash');
+      setAiModelUsed(draft.modelUsed || 'Smart Sightseeing Engine');
       setShowAiKeyPrompt(false);
       showToast(
-        `AI generated ${draft.itinerary.length}-day itinerary, inclusions & WhatsApp pitch (${draft.modelUsed})!`
+        draft.source === 'smart-auto'
+          ? `Automatically generated ${draft.itinerary.length}-day itinerary, inclusions & WhatsApp pitch from your selected sightseeing points!`
+          : `Gemini AI (${draft.modelUsed}) generated ${draft.itinerary.length}-day itinerary & WhatsApp pitch!`
       );
     } catch (err) {
-      if (err instanceof MissingGeminiKeyError) {
-        setShowAiKeyPrompt(true);
-        showToast(
-          'Add GEMINI_API_KEY on server or paste your Gemini key in the AI Key box below.',
-          'error'
-        );
-      } else {
-        showToast(
-          err instanceof Error ? err.message : 'Could not generate AI quotation.',
-          'error'
-        );
-      }
+      showToast(
+        err instanceof Error ? err.message : 'Could not generate automatic quotation.',
+        'error'
+      );
     } finally {
       setAiGenerating(false);
     }
@@ -802,7 +818,7 @@ export const QuotationGeneratorPage: React.FC = () => {
             ) : (
               <Wand2 className="w-4 h-4" />
             )}
-            {aiGenerating ? 'Generating AI Draft...' : 'AI Draft with Gemini'}
+            {aiGenerating ? 'Generating Auto Draft...' : 'Generate Automatically'}
           </button>
           {editingQuotationId ? (
             <Link
@@ -1006,95 +1022,39 @@ export const QuotationGeneratorPage: React.FC = () => {
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Pickup</label>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">From / Pickup</label>
                 <input
+                  list="qtn-india-hubs"
                   value={pickupLocation}
                   onChange={(e) => setPickupLocation(e.target.value)}
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Drop</label>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">To / Drop</label>
                 <input
+                  list="qtn-india-hubs"
                   value={dropLocation}
                   onChange={(e) => setDropLocation(e.target.value)}
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
+              <datalist id="qtn-india-hubs">
+                {POPULAR_INDIA_HUBS.map((hub) => (
+                  <option key={hub} value={hub} />
+                ))}
+              </datalist>
             </div>
 
-            <div className="space-y-2">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <label className="block text-xs font-semibold text-slate-600">
-                  Selected Destinations ({selectedDestNames.length}):{' '}
-                  <span className="font-normal text-teal-800">{selectedDestNames.join(', ') || 'None'}</span>
-                </label>
-                <input
-                  type="text"
-                  value={destSearch}
-                  onChange={(e) => setDestSearch(e.target.value)}
-                  placeholder="Search India destinations..."
-                  className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs w-full sm:w-52"
-                />
-              </div>
-              <div className="flex flex-wrap gap-1">
-                {[
-                  '',
-                  'East India',
-                  'North India',
-                  'West India',
-                  'South India',
-                  'North-East India',
-                  'Central India',
-                  'Islands',
-                ].map((reg) => (
-                  <button
-                    key={reg || 'all'}
-                    type="button"
-                    onClick={() => setDestRegionFilter(reg)}
-                    className={`rounded-md px-2 py-0.5 text-[11px] font-semibold border ${
-                      destRegionFilter === reg
-                        ? 'bg-slate-900 text-white border-slate-900'
-                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
-                    }`}
-                  >
-                    {reg || 'All India'}
-                  </button>
-                ))}
-              </div>
-              <div className="flex flex-wrap gap-1.5 max-h-44 overflow-y-auto border border-slate-200 rounded-xl p-2.5 bg-slate-50">
-                {destinations
-                  .filter((d) => {
-                    const matchReg = !destRegionFilter || d.region === destRegionFilter;
-                    const ql = destSearch.trim().toLowerCase();
-                    const matchQ =
-                      !ql ||
-                      d.name.toLowerCase().includes(ql) ||
-                      d.state_or_area.toLowerCase().includes(ql);
-                    return matchReg && matchQ;
-                  })
-                  .map((d) => {
-                    const active = selectedDestNames.includes(d.name);
-                    return (
-                      <button
-                        key={d.id}
-                        type="button"
-                        onClick={() =>
-                          setSelectedDestNames((prev) =>
-                            prev.includes(d.name) ? prev.filter((x) => x !== d.name) : [...prev, d.name]
-                          )
-                        }
-                        className={`rounded-lg px-2.5 py-1 text-xs font-semibold border transition-colors ${
-                          active
-                            ? 'bg-teal-700 text-white border-teal-700'
-                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
-                        }`}
-                      >
-                        {d.name}
-                      </button>
-                    );
-                  })}
-              </div>
+            <div className="pt-1">
+              <DestinationSightseeingSelector
+                destinations={destinations}
+                selectedDestinations={selectedDestNames}
+                onChangeSelectedDestinations={setSelectedDestNames}
+                selectedSightseeing={selectedSightseeing}
+                onChangeSelectedSightseeing={setSelectedSightseeing}
+                compact
+              />
             </div>
           </div>
 
@@ -1703,21 +1663,37 @@ export const QuotationGeneratorPage: React.FC = () => {
                   type="button"
                   disabled={aiGenerating}
                   onClick={() => handleAiGenerateQuotation()}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:opacity-95 disabled:opacity-60"
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold shadow-sm transition-all disabled:opacity-60 ${
+                    itineraryBuildMode === 'auto'
+                      ? 'bg-gradient-to-r from-violet-600 to-indigo-600 text-white'
+                      : 'border border-violet-200 bg-violet-50 text-violet-800 hover:bg-violet-100'
+                  }`}
                 >
                   {aiGenerating ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
                   ) : (
                     <Bot className="w-3.5 h-3.5" />
                   )}
-                  {aiGenerating ? 'Writing with Gemini...' : 'Generate with AI (Gemini)'}
+                  {aiGenerating ? 'Generating...' : 'Generate Automatically (AI)'}
                 </button>
                 <button
                   type="button"
                   onClick={handleRegenerateItinerary}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-100"
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all ${
+                    itineraryBuildMode === 'manual'
+                      ? 'bg-teal-700 text-white shadow-sm'
+                      : 'border border-teal-200 bg-teal-50 text-teal-800 hover:bg-teal-100'
+                  }`}
                 >
-                  <Sparkles className="w-3.5 h-3.5" /> Auto-Build from Destinations
+                  <Sparkles className="w-3.5 h-3.5" /> Build Manually from Sightseeing
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowAiKeyPrompt((v) => !v)}
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-medium text-slate-600 hover:bg-slate-100"
+                  title="Optional: Connect personal Google Gemini API key"
+                >
+                  <KeyRound className="w-3 h-3" /> {aiKeyInput ? 'Gemini Key Saved' : 'API Key'}
                 </button>
                 <button
                   type="button"
