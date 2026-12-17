@@ -1,5 +1,6 @@
 import { ApiError, apiRequest, getGasApiUrl } from './api';
 import { generateDraftItinerary } from './itinerary';
+import { buildRouteTransferSummary } from './routeTransfers';
 import type { Destination, ItineraryDay } from '../types';
 
 export interface AiQuotationInput {
@@ -80,12 +81,18 @@ function formatSightseeingSummary(input: AiQuotationInput): string {
 
 function buildClientGeminiPrompt(input: AiQuotationInput): string {
   const sightseeingSummary = formatSightseeingSummary(input);
+  const routeSummary = buildRouteTransferSummary(
+    input.pickupLocation,
+    input.destinations,
+    input.dropLocation
+  );
   return `You are a senior Indian travel agency tour planner writing a polished quotation for "${input.agencyName || 'Super Travel Agency'}".
 Create a realistic, practical, client-ready tour package itinerary in strict JSON ONLY.
 
 Trip Parameters:
 - Client Name: ${input.clientName || 'Valued Guest'}
 - Destinations: ${input.destinations.join(', ')}
+- Full Route & Transfer Times: ${routeSummary || `${input.pickupLocation} -> ${input.destinations.join(' -> ')} -> ${input.dropLocation}`}
 - Selected Sightseeing Spots: ${sightseeingSummary || 'Standard highlights per destination'}
 - Duration: ${input.nights} Nights / ${input.days} Days (${input.startDate || 'TBD'} to ${input.endDate || 'TBD'})
 - Travellers: ${input.adults} Adults, ${input.children} Children
@@ -118,6 +125,7 @@ Return ONLY valid JSON with this exact schema:
 Rules:
 - Generate EXACTLY ${input.days} items inside "itinerary", numbered 1 through ${input.days}.
 - Write in VERY SIMPLE, clear, normal English that any customer can read and understand easily. Avoid stiff corporate language or complicated words.
+- Clearly mention EVERY pickup, city-to-city hotel transfer, and final drop with its approximate travel time (e.g., "Check out from Darjeeling and drive to Kalimpong — approx. 2 to 2.5 hours / 50 km") so the guest knows when and where they are travelling each day.
 - Strictly cover the Selected Sightseeing Spots specified above.
 - Reflect the selected Meal Plan (${input.mealPlan || 'MAP'}) accurately in the inclusions and WhatsApp message.
 - Do NOT invent rupee package prices (pricing is computed by the CRM calculator).`;
@@ -185,7 +193,7 @@ export function buildSmartAutomaticQuotation(input: AiQuotationInput): AiQuotati
 
   const whatsappPitch = [
     `Hello ${input.clientName || 'Guest'}, here is your simple ${input.nights} Nights / ${input.days} Days ${destTitle} tour plan (${input.tripStyle || 'Family & Sightseeing'}) for ${input.adults} Adults${input.children > 0 ? ` and ${input.children} Children` : ''}.`,
-    `Pickup & Drop: From ${input.pickupLocation || 'Pickup'} to ${input.dropLocation || 'Drop'}.`,
+    `Travel Route: ${buildRouteTransferSummary(input.pickupLocation, input.destinations, input.dropLocation) || `${input.pickupLocation || 'Pickup'} to ${input.dropLocation || 'Drop'}`}.`,
     `Meal Plan: ${mealLabel}.`,
     highlightList ? `Main Places Covered: ${highlightList}.` : '',
     `Private cab, clean hotels, and complete sightseeing support are included. Please reply if you want any changes in hotel, cab, or sightseeing!`,

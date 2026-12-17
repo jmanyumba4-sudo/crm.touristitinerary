@@ -1,3 +1,4 @@
+import { estimateTransferDuration } from './routeTransfers';
 import type { Destination, ItineraryDay, SuggestedDayTemplate } from '../types';
 
 function addDaysToIso(startIso: string, offset: number): string {
@@ -220,32 +221,50 @@ export function generateDraftItinerary(params: {
   const firstDest = dests[0];
   const lastDest = dests[dests.length - 1] || firstDest;
   const firstAttractions = firstDest ? resolveSpotsForDest(firstDest).slice(0, 2) : [];
+  const arrivalDriveTime = firstDest ? estimateTransferDuration(pickup, firstDest.name) : '';
+
+  const DAY_EXCURSION_NAMES = [
+    'tsomgo',
+    'baba mandir',
+    'nathula',
+    'yumthang',
+    'gurudongmar',
+    'tiger hill',
+    'batasia',
+    'ghoom',
+  ];
+  const isSameDayExcursion = (placeName: string): boolean =>
+    DAY_EXCURSION_NAMES.some((kw) => placeName.toLowerCase().includes(kw));
 
   const result: ItineraryDay[] = [];
 
   // Day 1: Arrival & transfer to first destination
   const arrivalHighlights = uniqueStrings([
     `Pickup from ${pickup}`,
-    `Scenic transfer to ${firstDest?.name || 'Hotel'}`,
+    firstDest ? `Cab drive to ${firstDest.name} (${arrivalDriveTime})` : 'Transfer to hotel',
     'Hotel Check-in',
     ...firstAttractions,
   ]);
   result.push({
     dayNumber: 1,
     dateLabel: addDaysToIso(params.startDate, 0),
-    title: firstDest ? `Pickup at ${pickup} & Drive to ${firstDest.name}` : `Pickup at ${pickup}`,
+    title: firstDest
+      ? `Pickup at ${pickup} & Transfer to ${firstDest.name} (${arrivalDriveTime})`
+      : `Pickup at ${pickup}`,
     location: firstDest ? firstDest.name : pickup,
     description: firstDest
-      ? `Welcome! Our driver will pick you up from ${pickup} and take you to ${firstDest.name}. Check into your hotel and rest.${firstAttractions.length > 0 ? ` In the evening, if time allows, visit ${firstAttractions.join(', ')}.` : ''}`
+      ? `Welcome! Our driver will pick you up from ${pickup} and drive you to ${firstDest.name} (${arrivalDriveTime}). Check into your hotel and relax.${firstAttractions.length > 0 ? ` In the evening, if time allows, visit ${firstAttractions.join(', ')}.` : ''}`
       : `Our driver will pick you up from ${pickup} and drop you at your hotel.`,
     activities: arrivalHighlights,
     seasonalNote: firstDest?.seasonal_advisory || '',
   });
 
-  // Middle Days (Day 2 to Day N-1): Distribute candidateBlocks without dropping extra selected destinations!
+  // Track where the traveller is currently staying so every inter-city transfer is clearly mentioned
+  let currentStayHub = firstDest?.name || pickup;
+
+  // Middle Days (Day 2 to Day N-1): Distribute candidateBlocks with explicit transfer steps & drive times
   const middleCount = totalDays - 2;
   if (middleCount > 0) {
-    // Filter out pure "Arrival..." template if Day 1 already covers arrival at firstDest
     const sightseeingPool = candidateBlocks.filter((b, idx) => {
       const lower = b.title.toLowerCase();
       if (idx === 0 && (lower.startsWith('arrival') || lower.includes('arrival &'))) {
@@ -255,63 +274,128 @@ export function generateDraftItinerary(params: {
     });
     const pool = sightseeingPool.length > 0 ? sightseeingPool : candidateBlocks;
 
+    const formatMiddleBlock = (block: CandidateBlock) => {
+      if (!currentStayHub || block.destName.toLowerCase() === currentStayHub.toLowerCase()) {
+        return {
+          title: block.title,
+          description: block.description,
+          activities: [...block.activities],
+        };
+      }
+
+      const driveTime = estimateTransferDuration(currentStayHub, block.destName);
+      if (isSameDayExcursion(block.destName)) {
+        return {
+          title: `${currentStayHub} to ${block.destName} Day Excursion (${driveTime})`,
+          description: `After breakfast, drive from ${currentStayHub} to ${block.destName} (${driveTime}). ${block.description} Return to ${currentStayHub} by evening for overnight stay.`,
+          activities: uniqueStrings([`Drive from ${currentStayHub} (${driveTime})`, ...block.activities, `Return to ${currentStayHub}`]),
+        };
+      }
+
+      const prevHub = currentStayHub;
+      currentStayHub = block.destName;
+      return {
+        title: `Transfer from ${prevHub} to ${block.destName} (${driveTime}) & Sightseeing`,
+        description: `After breakfast, check out from your hotel in ${prevHub} and drive to ${block.destName} by private cab (${driveTime}). Check into your hotel in ${block.destName}. ${block.description}`,
+        activities: uniqueStrings([
+          `Transfer ${prevHub} → ${block.destName} (${driveTime})`,
+          'Hotel Check-in',
+          ...block.activities,
+        ]),
+      };
+    };
+
     for (let i = 0; i < middleCount; i++) {
       const dayNum = i + 2;
       if (pool.length === 0) {
         result.push({
           dayNumber: dayNum,
           dateLabel: addDaysToIso(params.startDate, dayNum - 1),
-          title: 'Sightseeing & Local Exploration',
-          location: firstDest?.name || 'Destination',
-          description: 'Full-day local sightseeing as per customized schedule.',
-          activities: ['Morning sightseeing', 'Afternoon exploration'],
-          seasonalNote: 'Subject to local weather and operational conditions.',
+          title: `${currentStayHub} Local Sightseeing`,
+          location: currentStayHub || 'Destination',
+          description: `After breakfast, go for local sightseeing around ${currentStayHub || 'town'} and return to your hotel for overnight stay.`,
+          activities: ['Morning sightseeing', 'Evening free time'],
+          seasonalNote: 'Subject to local weather and road conditions.',
         });
         continue;
       }
 
-      // If more sightseeing blocks than middle days, merge leftover blocks into the last middle day(s)
       if (i < pool.length && !(i === middleCount - 1 && pool.length > middleCount)) {
         const block = pool[i];
+        const formattedDay = formatMiddleBlock(block);
         result.push({
           dayNumber: dayNum,
           dateLabel: addDaysToIso(params.startDate, dayNum - 1),
-          title: block.title,
+          title: formattedDay.title,
           location: block.destName,
-          description: block.description,
-          activities: [...block.activities],
+          description: formattedDay.description,
+          activities: formattedDay.activities,
           seasonalNote: block.seasonalNote,
         });
       } else if (i === middleCount - 1 && pool.length > middleCount) {
         const remaining = pool.slice(i);
-        const combinedTitles = uniqueStrings(remaining.map((r) => r.destName)).join(', ');
-        const combinedActivities = uniqueStrings(remaining.flatMap((r) => r.activities));
-        const combinedDesc = remaining.map((r) => `${r.title}: ${r.description}`).join(' ');
+        const firstRem = remaining[0];
+        const lastOvernight = [...remaining].reverse().find((r) => !isSameDayExcursion(r.destName)) || firstRem;
+        const needTransfer =
+          currentStayHub &&
+          firstRem &&
+          firstRem.destName.toLowerCase() !== currentStayHub.toLowerCase();
+        const driveTime = needTransfer
+          ? estimateTransferDuration(currentStayHub, firstRem.destName)
+          : '';
+        const prevHub = currentStayHub;
+        if (lastOvernight && !isSameDayExcursion(lastOvernight.destName)) {
+          currentStayHub = lastOvernight.destName;
+        }
+
+        const combinedTitles = uniqueStrings(remaining.map((r) => r.destName)).join(' & ');
+        const combinedActivities = uniqueStrings([
+          ...(needTransfer ? [`Transfer ${prevHub} → ${firstRem.destName} (${driveTime})`] : []),
+          ...remaining.flatMap((r) => r.activities),
+        ]);
+        const transferPrefix = needTransfer
+          ? `After breakfast, check out from ${prevHub} and drive towards ${firstRem.destName} (${driveTime}). `
+          : '';
+        const combinedDesc =
+          transferPrefix + remaining.map((r) => `${r.title}: ${r.description}`).join(' ');
         const combinedNotes = uniqueStrings(remaining.map((r) => r.seasonalNote)).join(' ');
         result.push({
           dayNumber: dayNum,
           dateLabel: addDaysToIso(params.startDate, dayNum - 1),
-          title: `${combinedTitles} Sightseeing Circuit`,
+          title: needTransfer
+            ? `Transfer from ${prevHub} to ${combinedTitles} (${driveTime})`
+            : `${combinedTitles} Sightseeing`,
           location: combinedTitles,
           description: combinedDesc,
           activities: combinedActivities,
           seasonalNote: combinedNotes,
         });
       } else {
-        // More days than blocks: add a relaxed leisure/excursion day for the active hub
         const hub = dests[i % dests.length] || firstDest;
+        const hubName = hub?.name || currentStayHub || 'Local';
+        const needTransfer =
+          currentStayHub && hubName.toLowerCase() !== currentStayHub.toLowerCase();
+        const driveTime = needTransfer ? estimateTransferDuration(currentStayHub, hubName) : '';
+        const prevHub = currentStayHub;
+        if (needTransfer && !isSameDayExcursion(hubName)) {
+          currentStayHub = hubName;
+        }
         const hubSpots = hub ? resolveSpotsForDest(hub) : [];
         const formatted = formatSightseeingBlock(
-          `${hub?.name || 'Local'} Sightseeing & Relax Time`,
-          `Enjoy a relaxed morning after breakfast. Explore nearby viewpoints, local markets, and cafes in ${hub?.name || 'town'}.`,
+          `${hubName} Sightseeing & Relax Time`,
+          needTransfer
+            ? `After breakfast, check out from ${prevHub} and drive to ${hubName} (${driveTime}). After hotel check-in, explore local viewpoints and markets.`
+            : `Enjoy a relaxed morning after breakfast. Explore nearby viewpoints, local markets, and cafes in ${hubName}.`,
           hubSpots,
           hub?.seasonal_advisory
         );
         result.push({
           dayNumber: dayNum,
           dateLabel: addDaysToIso(params.startDate, dayNum - 1),
-          title: `${hub?.name || 'Local'} Free Time & Local Tour`,
-          location: hub?.name || 'Destination',
+          title: needTransfer
+            ? `Transfer from ${prevHub} to ${hubName} (${driveTime})`
+            : `${hubName} Free Time & Local Tour`,
+          location: hubName,
           description: formatted.description,
           activities: formatted.activities,
           seasonalNote: formatted.seasonalNote,
@@ -320,15 +404,22 @@ export function generateDraftItinerary(params: {
     }
   }
 
-  // Final Day: Departure
+  // Final Day: Departure with exact drop transfer timing
+  const finalStayCity = currentStayHub || lastDest?.name || 'your hotel';
+  const dropDriveTime = estimateTransferDuration(finalStayCity, drop);
   result.push({
     dayNumber: totalDays,
     dateLabel: addDaysToIso(params.startDate, totalDays - 1),
-    title: lastDest ? `Hotel Check-out from ${lastDest.name} & Drop at ${drop}` : `Drop at ${drop}`,
+    title: lastDest
+      ? `Check-out from ${finalStayCity} & Drop at ${drop} (${dropDriveTime})`
+      : `Drop at ${drop} (${dropDriveTime})`,
     location: drop,
-    description: `After breakfast, check out from your hotel in ${lastDest?.name || 'town'}. Our cab will drop you safely at ${drop} for your return flight or train home.`,
-    activities: ['Breakfast & Hotel Check-out', `Private cab drop at ${drop}`],
-    seasonalNote: 'Please leave early enough to avoid road traffic before your flight or train.',
+    description: `After breakfast, check out from your hotel in ${finalStayCity}. Our private cab will drop you at ${drop} (${dropDriveTime}) for your flight or train home.`,
+    activities: [
+      'Breakfast & Hotel Check-out',
+      `Cab drop from ${finalStayCity} to ${drop} (${dropDriveTime})`,
+    ],
+    seasonalNote: 'Please start early enough to keep comfortable buffer time before your flight or train.',
   });
 
   return result;

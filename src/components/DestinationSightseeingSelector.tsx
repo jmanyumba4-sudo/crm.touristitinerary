@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { Check, Compass, MapPin, Plus, Search, Sparkles, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, MapPin, Plus, X } from 'lucide-react';
 import { parseAttractionsList } from '../lib/panIndiaDestinations';
+import { estimateTransferDuration } from '../lib/routeTransfers';
 import type { Destination } from '../types';
 
 const REGIONS = [
-  '',
+  'All India',
   'East India',
   'North India',
   'West India',
@@ -29,11 +30,10 @@ export const DestinationSightseeingSelector: React.FC<DestinationSightseeingSele
   onChangeSelectedDestinations,
   selectedSightseeing,
   onChangeSelectedSightseeing,
-  compact = false,
 }) => {
   const [regionFilter, setRegionFilter] = useState<string>('');
   const [selectedState, setSelectedState] = useState<string>('Sikkim');
-  const [searchText, setSearchText] = useState('');
+  const [openDropdownDest, setOpenDropdownDest] = useState<string | null>(null);
   const [customSpotInputs, setCustomSpotInputs] = useState<Record<string, string>>({});
 
   const availableStates = useMemo(() => {
@@ -51,25 +51,17 @@ export const DestinationSightseeingSelector: React.FC<DestinationSightseeingSele
 
   const activeState = useMemo(() => {
     if (!selectedState) return '';
-    const exists = availableStates.some(([st]) => st === selectedState);
-    if (exists) return selectedState;
+    if (availableStates.some(([st]) => st === selectedState)) return selectedState;
     return availableStates[0]?.[0] || '';
   }, [availableStates, selectedState]);
 
-  const visibleDestinations = useMemo(() => {
-    const q = searchText.trim().toLowerCase();
+  const stateDestinations = useMemo(() => {
     return destinations.filter((d) => {
       if (regionFilter && d.region !== regionFilter) return false;
-      if (!q && activeState && d.state_or_area !== activeState) return false;
-      if (!q) return true;
-      const spots = parseAttractionsList(d.attractions_json).join(' ').toLowerCase();
-      return (
-        d.name.toLowerCase().includes(q) ||
-        d.state_or_area.toLowerCase().includes(q) ||
-        spots.includes(q)
-      );
+      if (activeState && d.state_or_area !== activeState) return false;
+      return true;
     });
-  }, [destinations, regionFilter, activeState, searchText]);
+  }, [destinations, regionFilter, activeState]);
 
   const selectedDestinationObjects = useMemo(
     () =>
@@ -79,27 +71,35 @@ export const DestinationSightseeingSelector: React.FC<DestinationSightseeingSele
     [destinations, selectedDestinations]
   );
 
-  const toggleDestination = (dest: Destination) => {
-    const isSelected = selectedDestinations.includes(dest.name);
-    if (isSelected) {
-      onChangeSelectedDestinations(selectedDestinations.filter((n) => n !== dest.name));
-      const nextSightseeing = { ...selectedSightseeing };
-      delete nextSightseeing[dest.name];
-      onChangeSelectedSightseeing(nextSightseeing);
-    } else {
-      onChangeSelectedDestinations([...selectedDestinations, dest.name]);
-      const defaultSpots = parseAttractionsList(dest.attractions_json);
-      if (!selectedSightseeing[dest.name] && defaultSpots.length > 0) {
-        onChangeSelectedSightseeing({
-          ...selectedSightseeing,
-          [dest.name]: defaultSpots,
-        });
+  const addDestinationByName = (destName: string) => {
+    if (!destName) return;
+    if (!selectedDestinations.includes(destName)) {
+      onChangeSelectedDestinations([...selectedDestinations, destName]);
+      const destObj = destinations.find((d) => d.name === destName);
+      if (destObj && !selectedSightseeing[destName]) {
+        const defaultSpots = parseAttractionsList(destObj.attractions_json);
+        if (defaultSpots.length > 0) {
+          onChangeSelectedSightseeing({
+            ...selectedSightseeing,
+            [destName]: defaultSpots,
+          });
+        }
       }
     }
   };
 
+  const removeDestination = (destName: string) => {
+    onChangeSelectedDestinations(selectedDestinations.filter((n) => n !== destName));
+    const nextSightseeing = { ...selectedSightseeing };
+    delete nextSightseeing[destName];
+    onChangeSelectedSightseeing(nextSightseeing);
+    if (openDropdownDest === destName) setOpenDropdownDest(null);
+  };
+
   const toggleSightseeingSpot = (destName: string, spot: string) => {
-    const current = selectedSightseeing[destName] || [];
+    const destObj = destinations.find((d) => d.name === destName);
+    const defaultSpots = destObj ? parseAttractionsList(destObj.attractions_json) : [];
+    const current = selectedSightseeing[destName] ?? defaultSpots;
     const exists = current.includes(spot);
     const updated = exists ? current.filter((s) => s !== spot) : [...current, spot];
     onChangeSelectedSightseeing({
@@ -120,7 +120,9 @@ export const DestinationSightseeingSelector: React.FC<DestinationSightseeingSele
   const addCustomSpot = (destName: string) => {
     const raw = (customSpotInputs[destName] || '').trim();
     if (!raw) return;
-    const current = selectedSightseeing[destName] || [];
+    const destObj = destinations.find((d) => d.name === destName);
+    const defaultSpots = destObj ? parseAttractionsList(destObj.attractions_json) : [];
+    const current = selectedSightseeing[destName] ?? defaultSpots;
     if (!current.includes(raw)) {
       onChangeSelectedSightseeing({
         ...selectedSightseeing,
@@ -130,285 +132,229 @@ export const DestinationSightseeingSelector: React.FC<DestinationSightseeingSele
     setCustomSpotInputs((prev) => ({ ...prev, [destName]: '' }));
   };
 
-  const totalSelectedSpots = Object.values(selectedSightseeing).reduce(
-    (sum, list) => sum + list.length,
-    0
-  );
-
   return (
     <div className="space-y-4">
-      {/* Top Selected Summary + Search */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-        <div className="text-sm text-slate-700">
-          <span className="font-bold text-slate-900">
-            Selected Destinations ({selectedDestinations.length}):
-          </span>{' '}
-          {selectedDestinations.length > 0 ? (
-            <span className="inline-flex flex-wrap gap-1.5 align-middle mt-1 sm:mt-0">
-              {selectedDestinations.map((name) => (
-                <span
-                  key={name}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-teal-50 border border-teal-200 px-2.5 py-1 text-xs font-semibold text-teal-800"
-                >
-                  {name}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const obj = destinations.find((d) => d.name === name);
-                      if (obj) toggleDestination(obj);
-                      else onChangeSelectedDestinations(selectedDestinations.filter((n) => n !== name));
-                    }}
-                    className="hover:text-rose-600"
-                    title={`Remove ${name}`}
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </span>
-              ))}
-            </span>
-          ) : (
-            <span className="text-slate-400">Pick a State and places below</span>
-          )}
-        </div>
-        <div className="relative w-full sm:w-72">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
-            placeholder="Search state, city, or sightseeing..."
-            className="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
-          />
-        </div>
-      </div>
-
-      {/* Region Tabs */}
-      <div className="flex flex-wrap gap-1.5">
-        {REGIONS.map((reg) => (
-          <button
-            key={reg || 'all'}
-            type="button"
-            onClick={() => {
-              setRegionFilter(reg);
-              setSearchText('');
-            }}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold border transition-colors ${
-              regionFilter === reg
-                ? 'bg-slate-900 text-white border-slate-900'
-                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-            }`}
+      {/* 3 Clean Dropdowns: Region -> State -> Add Place */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl border border-slate-200 bg-slate-50/80 p-3.5">
+        <div>
+          <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+            1. Region
+          </label>
+          <select
+            value={regionFilter}
+            onChange={(e) => setRegionFilter(e.target.value)}
+            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 focus:border-teal-600"
           >
-            {reg || 'All India'}
-          </button>
-        ))}
-      </div>
+            {REGIONS.map((reg) => (
+              <option key={reg} value={reg === 'All India' ? '' : reg}>
+                {reg}
+              </option>
+            ))}
+          </select>
+        </div>
 
-      {/* Step A: State Selector */}
-      <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-bold uppercase tracking-wider text-slate-700">
-            Step 1: Choose State (Example: Sikkim, Himachal, Rajasthan, Kerala)
-          </p>
-          <button
-            type="button"
-            onClick={() => setSelectedState('')}
-            className={`text-xs font-semibold px-2.5 py-1 rounded-md ${
-              activeState === ''
-                ? 'bg-teal-700 text-white'
-                : 'text-teal-700 hover:bg-teal-50'
-            }`}
+        <div>
+          <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+            2. State / Circuit
+          </label>
+          <select
+            value={activeState}
+            onChange={(e) => setSelectedState(e.target.value)}
+            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 focus:border-teal-600"
           >
-            Show All States
-          </button>
-        </div>
-        <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto pr-1">
-          {availableStates.map(([stateName, count]) => {
-            const isActive = activeState === stateName;
-            const selectedInside = destinations.filter(
-              (d) => d.state_or_area === stateName && selectedDestinations.includes(d.name)
-            ).length;
-            return (
-              <button
-                key={stateName}
-                type="button"
-                onClick={() => {
-                  setSelectedState(isActive ? '' : stateName);
-                  setSearchText('');
-                }}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs sm:text-sm font-semibold transition-colors ${
-                  isActive
-                    ? 'border-teal-700 bg-teal-700 text-white shadow-2xs'
-                    : selectedInside > 0
-                    ? 'border-teal-300 bg-teal-50 text-teal-900'
-                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
-                }`}
-              >
-                <span>{stateName}</span>
-                <span
-                  className={`rounded-full px-1.5 py-0.5 text-[11px] ${
-                    isActive ? 'bg-teal-800 text-teal-100' : 'bg-slate-100 text-slate-500'
-                  }`}
-                >
-                  {selectedInside > 0 ? `${selectedInside}/${count}` : count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Step B: Destinations Inside Selected State */}
-      <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-bold uppercase tracking-wider text-slate-700">
-            Step 2: Choose Places in {searchText ? `"${searchText}"` : activeState || 'All States'} (Example: Gangtok, Pelling)
-          </p>
-          <span className="text-xs text-slate-500">
-            {visibleDestinations.length} places
-          </span>
+            <option value="">All States ({destinations.length} places)</option>
+            {availableStates.map(([stateName, count]) => (
+              <option key={stateName} value={stateName}>
+                {stateName} ({count} places)
+              </option>
+            ))}
+          </select>
         </div>
 
-        <div
-          className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 ${
-            compact ? 'max-h-60' : 'max-h-72'
-          } overflow-y-auto pr-1`}
-        >
-          {visibleDestinations.map((d) => {
-            const active = selectedDestinations.includes(d.name);
-            const spotsCount = parseAttractionsList(d.attractions_json).length;
-            return (
-              <button
-                key={d.id}
-                type="button"
-                onClick={() => toggleDestination(d)}
-                className={`text-left rounded-xl border p-3 transition-all flex items-start justify-between gap-2 ${
-                  active
-                    ? 'border-teal-600 bg-teal-50/90 ring-1 ring-teal-600/30'
-                    : 'border-slate-200 bg-slate-50/70 hover:bg-slate-100'
-                }`}
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    {active ? (
-                      <Check className="w-4 h-4 text-teal-700 shrink-0" />
-                    ) : (
-                      <MapPin className="w-4 h-4 text-slate-400 shrink-0" />
-                    )}
-                    <p className={`text-sm font-bold truncate ${active ? 'text-teal-900' : 'text-slate-800'}`}>
-                      {d.name}
-                    </p>
-                  </div>
-                  <p className="text-xs text-slate-500 mt-0.5 truncate">
-                    {d.state_or_area} • {d.recommended_duration || 'Custom stay'} • {spotsCount} spots
-                  </p>
-                </div>
-              </button>
-            );
-          })}
-          {visibleDestinations.length === 0 && (
-            <p className="text-sm text-slate-400 col-span-full py-4 text-center">
-              No places match that search. Try clearing the search box or choosing another State.
-            </p>
-          )}
-        </div>
-      </div>
-
-      {/* Step C: Sightseeing Checkboxes under Each Chosen Destination */}
-      {selectedDestinationObjects.length > 0 && (
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="inline-flex items-center gap-1.5 text-sm font-bold text-indigo-950">
-              <Compass className="w-4 h-4 text-indigo-600" />
-              Step 3: Tick Sightseeing Places to Visit ({totalSelectedSpots} selected)
-            </p>
-            <span className="inline-flex items-center gap-1 text-xs text-indigo-700 font-medium">
-              <Sparkles className="w-3.5 h-3.5" /> Used in both Automatic &amp; Manual tour plans
-            </span>
-          </div>
-
-          <div className="space-y-3">
-            {selectedDestinationObjects.map((dest) => {
-              const allSpots = parseAttractionsList(dest.attractions_json);
-              const chosenSpots = selectedSightseeing[dest.name] ?? allSpots;
-              const combinedDisplaySpots = Array.from(new Set([...allSpots, ...chosenSpots]));
-
+        <div>
+          <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+            3. Add Place to Tour
+          </label>
+          <select
+            value=""
+            onChange={(e) => addDestinationByName(e.target.value)}
+            className="w-full rounded-xl border border-teal-400 bg-teal-50/70 px-3 py-2.5 text-sm font-semibold text-teal-950 focus:border-teal-600"
+          >
+            <option value="">
+              + Choose place in {activeState || 'India'}...
+            </option>
+            {stateDestinations.map((d) => {
+              const alreadyAdded = selectedDestinations.includes(d.name);
               return (
-                <div key={dest.id} className="rounded-xl border border-indigo-100 bg-white p-3.5 space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-slate-900">{dest.name}</span>
-                      <span className="rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
-                        {chosenSpots.length}/{combinedDisplaySpots.length} places selected
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2.5 text-xs">
-                      <button
-                        type="button"
-                        onClick={() => setAllSpotsForDest(dest, true)}
-                        className="font-semibold text-teal-700 hover:underline"
-                      >
-                        Select All
-                      </button>
-                      <span className="text-slate-300">|</span>
-                      <button
-                        type="button"
-                        onClick={() => setAllSpotsForDest(dest, false)}
-                        className="font-semibold text-slate-500 hover:text-rose-600 hover:underline"
-                      >
-                        Clear
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2">
-                    {combinedDisplaySpots.map((spot) => {
-                      const checked = chosenSpots.includes(spot);
-                      return (
-                        <button
-                          key={spot}
-                          type="button"
-                          onClick={() => toggleSightseeingSpot(dest.name, spot)}
-                          className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs sm:text-sm font-medium transition-colors ${
-                            checked
-                              ? 'border-indigo-600 bg-indigo-600 text-white'
-                              : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
-                          }`}
-                        >
-                          {checked && <Check className="w-3.5 h-3.5" />}
-                          <span>{spot}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="flex gap-2 pt-1">
-                    <input
-                      type="text"
-                      value={customSpotInputs[dest.name] || ''}
-                      onChange={(e) =>
-                        setCustomSpotInputs((prev) => ({ ...prev, [dest.name]: e.target.value }))
-                      }
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          addCustomSpot(dest.name);
-                        }
-                      }}
-                      placeholder={`Add another sightseeing spot in ${dest.name}...`}
-                      className="flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => addCustomSpot(dest.name)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 py-1.5 text-xs font-semibold text-indigo-800 hover:bg-indigo-100"
-                    >
-                      <Plus className="w-3.5 h-3.5" /> Add
-                    </button>
-                  </div>
-                </div>
+                <option key={d.id} value={d.name} disabled={alreadyAdded}>
+                  {alreadyAdded ? `✓ ${d.name} (Added)` : `${d.name}${d.recommended_duration ? ` • ${d.recommended_duration}` : ''}`}
+                </option>
               );
             })}
-          </div>
+          </select>
+        </div>
+      </div>
+
+      {/* Selected Route & Collapsible Sightseeing Dropdown per Place */}
+      {selectedDestinationObjects.length > 0 ? (
+        <div className="space-y-2.5">
+          <p className="text-xs font-bold uppercase tracking-wider text-slate-600">
+            Selected Tour Route &amp; Sightseeing Dropdown ({selectedDestinationObjects.length} places)
+          </p>
+
+          {selectedDestinationObjects.map((dest, idx) => {
+            const allSpots = parseAttractionsList(dest.attractions_json);
+            const chosenSpots = selectedSightseeing[dest.name] ?? allSpots;
+            const combinedSpots = Array.from(new Set([...allSpots, ...chosenSpots]));
+            const isOpen = openDropdownDest === dest.name;
+            const nextDest = selectedDestinationObjects[idx + 1];
+
+            return (
+              <React.Fragment key={dest.id}>
+                <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs space-y-2.5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal-700 text-xs font-bold text-white">
+                        {idx + 1}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-slate-900 truncate flex items-center gap-1.5">
+                          <MapPin className="w-4 h-4 text-teal-700 shrink-0" />
+                          {dest.name}
+                          <span className="text-xs font-normal text-slate-500">
+                            ({dest.state_or_area})
+                          </span>
+                        </p>
+                        <p className="text-xs text-slate-500 truncate">
+                          {chosenSpots.length > 0
+                            ? `${chosenSpots.slice(0, 3).join(', ')}${chosenSpots.length > 3 ? ` +${chosenSpots.length - 3} more` : ''}`
+                            : 'No sightseeing spots ticked yet'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setOpenDropdownDest(isOpen ? null : dest.name)}
+                        className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                          isOpen
+                            ? 'border-indigo-600 bg-indigo-600 text-white'
+                            : 'border-indigo-200 bg-indigo-50 text-indigo-900 hover:bg-indigo-100'
+                        }`}
+                      >
+                        <span>
+                          Sightseeing ({chosenSpots.length}/{combinedSpots.length})
+                        </span>
+                        {isOpen ? (
+                          <ChevronUp className="w-3.5 h-3.5" />
+                        ) : (
+                          <ChevronDown className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeDestination(dest.name)}
+                        className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200"
+                        title={`Remove ${dest.name}`}
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Clean Dropdown Checkbox List (Open only when agent clicks Sightseeing dropdown) */}
+                  {isOpen && (
+                    <div className="rounded-xl border border-indigo-200 bg-slate-50 p-3 space-y-2.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-slate-700">
+                          Tick sightseeing places to include for {dest.name}:
+                        </span>
+                        <div className="flex items-center gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() => setAllSpotsForDest(dest, true)}
+                            className="font-semibold text-teal-700 hover:underline"
+                          >
+                            Select All
+                          </button>
+                          <span className="text-slate-300">|</span>
+                          <button
+                            type="button"
+                            onClick={() => setAllSpotsForDest(dest, false)}
+                            className="font-semibold text-slate-500 hover:text-rose-600 hover:underline"
+                          >
+                            Clear All
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-52 overflow-y-auto pr-1">
+                        {combinedSpots.map((spot) => {
+                          const checked = chosenSpots.includes(spot);
+                          return (
+                            <label
+                              key={spot}
+                              className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs sm:text-sm cursor-pointer transition-colors ${
+                                checked
+                                  ? 'border-indigo-300 bg-white font-medium text-slate-900'
+                                  : 'border-slate-200 bg-white/60 text-slate-500 hover:bg-white'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => toggleSightseeingSpot(dest.name, spot)}
+                                className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+                              />
+                              <span className="truncate">{spot}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+
+                      <div className="flex gap-2 pt-1">
+                        <input
+                          type="text"
+                          value={customSpotInputs[dest.name] || ''}
+                          onChange={(e) =>
+                            setCustomSpotInputs((prev) => ({ ...prev, [dest.name]: e.target.value }))
+                          }
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              addCustomSpot(dest.name);
+                            }
+                          }}
+                          placeholder={`Add custom sightseeing in ${dest.name}...`}
+                          className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => addCustomSpot(dest.name)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
+                        >
+                          <Plus className="w-3.5 h-3.5" /> Add
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {nextDest && (
+                  <div className="flex items-center gap-2 px-3 py-1 text-xs font-medium text-teal-800 bg-teal-50/70 border border-teal-100 rounded-lg">
+                    <span>
+                      Cab Transfer: <strong>{dest.name}</strong> → <strong>{nextDest.name}</strong> ({estimateTransferDuration(dest.name, nextDest.name)})
+                    </span>
+                  </div>
+                )}
+              </React.Fragment>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-center text-sm text-slate-500">
+          Use the 3 dropdowns above (<strong>Region → State → Add Place</strong>) to build your tour route.
         </div>
       )}
     </div>

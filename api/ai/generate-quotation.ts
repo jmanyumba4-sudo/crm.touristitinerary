@@ -92,6 +92,7 @@ Return ONLY valid JSON with this exact schema:
 Rules:
 - Generate EXACTLY ${days} items inside "itinerary", numbered 1 through ${days}.
 - Write in VERY SIMPLE, clear, everyday English so customers can easily read and understand every day's plan.
+- Clearly mention EVERY pickup, city-to-city transfer, and final drop with approximate travel time in hours/km (e.g., "Darjeeling to Kalimpong — approx. 2 to 2.5 hours drive").
 - Prioritize the exact Selected Sightseeing Spots listed above.
 - Mention the Meal Plan (${cleanStr(body.mealPlan, 40) || 'MAP'}) accurately in inclusions & WhatsApp pitch.
 - Do NOT invent rupee package prices.`;
