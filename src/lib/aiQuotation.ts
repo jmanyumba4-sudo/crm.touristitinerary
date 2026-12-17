@@ -16,6 +16,7 @@ export interface AiQuotationInput {
   dropLocation: string;
   clientName: string;
   tripStyle?: string;
+  mealPlan?: string;
   hotelsSummary?: string;
   vehiclesSummary?: string;
   specialRequirements?: string;
@@ -89,6 +90,7 @@ Trip Parameters:
 - Duration: ${input.nights} Nights / ${input.days} Days (${input.startDate || 'TBD'} to ${input.endDate || 'TBD'})
 - Travellers: ${input.adults} Adults, ${input.children} Children
 - Trip Style: ${input.tripStyle || 'Family & Sightseeing'}
+- Meal Plan: ${input.mealPlan || 'MAP (Breakfast & Dinner)'}
 - Pickup: ${input.pickupLocation || 'Airport / Railway Station'}
 - Drop: ${input.dropLocation || 'Airport / Railway Station'}
 - Hotels Planned: ${input.hotelsSummary || 'Standard / Deluxe Hotels'}
@@ -115,9 +117,10 @@ Return ONLY valid JSON with this exact schema:
 
 Rules:
 - Generate EXACTLY ${input.days} items inside "itinerary", numbered 1 through ${input.days}.
+- Write in VERY SIMPLE, clear, normal English that any customer can read and understand easily. Avoid stiff corporate language or complicated words.
 - Strictly cover the Selected Sightseeing Spots specified above.
-- Do NOT invent rupee package prices (pricing is computed by the CRM calculator).
-- Mention genuine realistic local sightseeing points and realistic driving times.`;
+- Reflect the selected Meal Plan (${input.mealPlan || 'MAP'}) accurately in the inclusions and WhatsApp message.
+- Do NOT invent rupee package prices (pricing is computed by the CRM calculator).`;
 }
 
 export function buildSmartAutomaticQuotation(input: AiQuotationInput): AiQuotationResult {
@@ -153,29 +156,39 @@ export function buildSmartAutomaticQuotation(input: AiQuotationInput): AiQuotati
 
   const allPickedSpots = input.destinations.flatMap((dest) => input.selectedSightseeing?.[dest] || []);
   const highlightList = allPickedSpots.slice(0, 6).join(', ');
-  const destTitle = input.destinations.join(' • ');
+  const destTitle = input.destinations.join(', ');
+  const mealTextMap: Record<string, string> = {
+    EP: 'Room Only (No meals included)',
+    CP: 'Daily Breakfast Included (CP)',
+    MAP: 'Daily Breakfast & Dinner Included (MAP)',
+    AP: 'All Meals Included — Breakfast, Lunch & Dinner (AP)',
+    AI: 'All Inclusive — All Meals & Snacks (AI)',
+  };
+  const mealLabel = mealTextMap[input.mealPlan || 'MAP'] || input.mealPlan || 'Daily Breakfast & Dinner (MAP)';
 
   const inclusions = [
-    `Accommodation for ${input.nights} Night${input.nights === 1 ? '' : 's'} at selected hotels (${input.hotelsSummary || 'double/triple sharing basis'})`,
-    `Private vehicle (${input.vehiclesSummary || 'dedicated cab'}) for pickup from ${input.pickupLocation || 'arrival hub'}, sightseeing, and drop at ${input.dropLocation || 'departure hub'}`,
-    `Sightseeing transfers covering ${destTitle}${highlightList ? ` (${highlightList})` : ''}`,
-    `All applicable driver allowances, toll taxes, parking, and fuel charges as per itinerary`,
-    `24x7 tour coordination support from ${input.agencyName || 'our travel desk'}`,
+    `Hotel stay for ${input.nights} Night${input.nights === 1 ? '' : 's'} with comfortable rooms (${input.hotelsSummary || 'double or triple sharing'})`,
+    `Meal Plan: ${mealLabel}`,
+    `Private cab (${input.vehiclesSummary || 'dedicated AC/Hill cab'}) for pickup from ${input.pickupLocation || 'arrival point'}, all sightseeing, and drop at ${input.dropLocation || 'departure point'}`,
+    `Local sightseeing covering ${destTitle}${highlightList ? ` (${highlightList})` : ''}`,
+    `Driver allowance, fuel charges, road tolls, and parking fees included`,
+    `Full phone & WhatsApp support from ${input.agencyName || 'our team'} throughout your trip`,
   ].join('\n');
 
   const exclusions = [
-    `Airfare, train tickets, or bus fares unless explicitly added in the package`,
-    `Monument entry fees, ropeway tickets, boating, camera charges, and personal expenses`,
-    `High-altitude / Protected Area / Border permits (e.g. Nathula, North Sikkim, Rohtang, ILP) unless included in pricing`,
-    `Room heaters, early check-in / late check-out, and meals not mentioned in hotel plan`,
-    `Costs arising from natural weather delays, landslides, or itinerary extensions`,
+    `Flight, train, or bus tickets (unless added separately)`,
+    `Entry tickets for monuments, parks, ropeways, boating, and camera charges`,
+    `Special permit charges or local union cab fees (for places like Nathula, North Sikkim, Rohtang, or ILP) unless listed in price`,
+    `Room heaters, early check-in, late check-out, and personal expenses like tips, laundry, or extra snacks`,
+    `Extra costs caused by bad weather, roadblocks, or flight/train delays`,
   ].join('\n');
 
   const whatsappPitch = [
-    `Namaste ${input.clientName || 'Guest'}! Here is your customized ${input.nights} Nights / ${input.days} Days ${destTitle} tour plan (${input.tripStyle || 'Family & Sightseeing'}) for ${input.adults} Adults${input.children > 0 ? ` + ${input.children} Children` : ''}.`,
-    `Route: ${input.pickupLocation || 'Pickup'} → ${input.destinations.join(' → ')} → ${input.dropLocation || 'Drop'}.`,
-    highlightList ? `Top Sightseeing Included: ${highlightList}.` : '',
-    `Includes comfortable hotel stays, private cab transfers, and full day-by-day sightseeing support. Let us know if you would like any customization!`,
+    `Hello ${input.clientName || 'Guest'}, here is your simple ${input.nights} Nights / ${input.days} Days ${destTitle} tour plan (${input.tripStyle || 'Family & Sightseeing'}) for ${input.adults} Adults${input.children > 0 ? ` and ${input.children} Children` : ''}.`,
+    `Pickup & Drop: From ${input.pickupLocation || 'Pickup'} to ${input.dropLocation || 'Drop'}.`,
+    `Meal Plan: ${mealLabel}.`,
+    highlightList ? `Main Places Covered: ${highlightList}.` : '',
+    `Private cab, clean hotels, and complete sightseeing support are included. Please reply if you want any changes in hotel, cab, or sightseeing!`,
   ]
     .filter(Boolean)
     .join('\n');
@@ -185,7 +198,7 @@ export function buildSmartAutomaticQuotation(input: AiQuotationInput): AiQuotati
     inclusions,
     exclusions,
     whatsappPitch,
-    modelUsed: 'Smart Sightseeing Engine',
+    modelUsed: 'Simple English Plan',
     source: 'smart-auto',
   };
 }
@@ -304,6 +317,7 @@ export async function generateAiQuotationDraft(
     dropLocation: input.dropLocation,
     clientName: input.clientName,
     tripStyle: input.tripStyle,
+    mealPlan: input.mealPlan,
     hotelsSummary: input.hotelsSummary,
     vehiclesSummary: input.vehiclesSummary,
     specialRequirements: input.specialRequirements,

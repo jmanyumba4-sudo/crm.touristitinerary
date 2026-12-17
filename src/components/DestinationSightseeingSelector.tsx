@@ -139,16 +139,16 @@ export const DestinationSightseeingSelector: React.FC<DestinationSightseeingSele
     <div className="space-y-4">
       {/* Top Selected Summary + Search */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-        <div className="text-xs text-slate-600">
-          <span className="font-semibold text-slate-800">
+        <div className="text-sm text-slate-700">
+          <span className="font-bold text-slate-900">
             Selected Destinations ({selectedDestinations.length}):
           </span>{' '}
           {selectedDestinations.length > 0 ? (
-            <span className="inline-flex flex-wrap gap-1 align-middle">
+            <span className="inline-flex flex-wrap gap-1.5 align-middle mt-1 sm:mt-0">
               {selectedDestinations.map((name) => (
                 <span
                   key={name}
-                  className="inline-flex items-center gap-1 rounded-md bg-teal-50 border border-teal-200 px-2 py-0.5 text-[11px] font-semibold text-teal-800"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-teal-50 border border-teal-200 px-2.5 py-1 text-xs font-semibold text-teal-800"
                 >
                   {name}
                   <button
@@ -161,23 +161,23 @@ export const DestinationSightseeingSelector: React.FC<DestinationSightseeingSele
                     className="hover:text-rose-600"
                     title={`Remove ${name}`}
                   >
-                    <X className="w-3 h-3" />
+                    <X className="w-3.5 h-3.5" />
                   </button>
                 </span>
               ))}
             </span>
           ) : (
-            <span className="text-slate-400">Pick a State and Destinations below</span>
+            <span className="text-slate-400">Pick a State and places below</span>
           )}
         </div>
-        <div className="relative w-full sm:w-64">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+        <div className="relative w-full sm:w-72">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
-            placeholder="Search Sikkim, Gangtok, Goa, Tsomgo..."
-            className="w-full rounded-xl border border-slate-300 bg-white pl-8 pr-3 py-1.5 text-xs focus:border-teal-600 focus:outline-none"
+            placeholder="Search state, city, or sightseeing..."
+            className="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
           />
         </div>
       </div>
@@ -192,10 +192,10 @@ export const DestinationSightseeingSelector: React.FC<DestinationSightseeingSele
               setRegionFilter(reg);
               setSearchText('');
             }}
-            className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold border transition-colors ${
+            className={`rounded-lg px-3 py-1.5 text-xs font-semibold border transition-colors ${
               regionFilter === reg
                 ? 'bg-slate-900 text-white border-slate-900'
-                : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
             }`}
           >
             {reg || 'All India'}
@@ -204,15 +204,15 @@ export const DestinationSightseeingSelector: React.FC<DestinationSightseeingSele
       </div>
 
       {/* Step A: State Selector */}
-      <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3 space-y-2">
+      <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
-            Step 1: Choose State / Circuit (e.g. Sikkim, Himachal, Rajasthan, Kerala)
+          <p className="text-xs font-bold uppercase tracking-wider text-slate-700">
+            Step 1: Choose State (Example: Sikkim, Himachal, Rajasthan, Kerala)
           </p>
           <button
             type="button"
             onClick={() => setSelectedState('')}
-            className={`text-[11px] font-semibold px-2 py-0.5 rounded-md ${
+            className={`text-xs font-semibold px-2.5 py-1 rounded-md ${
               activeState === ''
                 ? 'bg-teal-700 text-white'
                 : 'text-teal-700 hover:bg-teal-50'
@@ -221,7 +221,7 @@ export const DestinationSightseeingSelector: React.FC<DestinationSightseeingSele
             Show All States
           </button>
         </div>
-        <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pr-1">
+        <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto pr-1">
           {availableStates.map(([stateName, count]) => {
             const isActive = activeState === stateName;
             const selectedInside = destinations.filter(
@@ -235,7 +235,7 @@ export const DestinationSightseeingSelector: React.FC<DestinationSightseeingSele
                   setSelectedState(isActive ? '' : stateName);
                   setSearchText('');
                 }}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs sm:text-sm font-semibold transition-colors ${
                   isActive
                     ? 'border-teal-700 bg-teal-700 text-white shadow-2xs'
                     : selectedInside > 0
@@ -245,7 +245,7 @@ export const DestinationSightseeingSelector: React.FC<DestinationSightseeingSele
               >
                 <span>{stateName}</span>
                 <span
-                  className={`rounded-full px-1.5 py-0.2 text-[10px] ${
+                  className={`rounded-full px-1.5 py-0.5 text-[11px] ${
                     isActive ? 'bg-teal-800 text-teal-100' : 'bg-slate-100 text-slate-500'
                   }`}
                 >
@@ -258,19 +258,19 @@ export const DestinationSightseeingSelector: React.FC<DestinationSightseeingSele
       </div>
 
       {/* Step B: Destinations Inside Selected State */}
-      <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-2.5">
+      <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
-            Step 2: Select Places in {searchText ? `"${searchText}"` : activeState || 'All States'} (e.g. Gangtok, Pelling)
+          <p className="text-xs font-bold uppercase tracking-wider text-slate-700">
+            Step 2: Choose Places in {searchText ? `"${searchText}"` : activeState || 'All States'} (Example: Gangtok, Pelling)
           </p>
-          <span className="text-[11px] text-slate-400">
-            {visibleDestinations.length} places found
+          <span className="text-xs text-slate-500">
+            {visibleDestinations.length} places
           </span>
         </div>
 
         <div
-          className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 ${
-            compact ? 'max-h-56' : 'max-h-72'
+          className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 ${
+            compact ? 'max-h-60' : 'max-h-72'
           } overflow-y-auto pr-1`}
         >
           {visibleDestinations.map((d) => {
@@ -281,7 +281,7 @@ export const DestinationSightseeingSelector: React.FC<DestinationSightseeingSele
                 key={d.id}
                 type="button"
                 onClick={() => toggleDestination(d)}
-                className={`text-left rounded-xl border p-2.5 transition-all flex items-start justify-between gap-2 ${
+                className={`text-left rounded-xl border p-3 transition-all flex items-start justify-between gap-2 ${
                   active
                     ? 'border-teal-600 bg-teal-50/90 ring-1 ring-teal-600/30'
                     : 'border-slate-200 bg-slate-50/70 hover:bg-slate-100'
@@ -290,15 +290,15 @@ export const DestinationSightseeingSelector: React.FC<DestinationSightseeingSele
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
                     {active ? (
-                      <Check className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                      <Check className="w-4 h-4 text-teal-700 shrink-0" />
                     ) : (
-                      <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <MapPin className="w-4 h-4 text-slate-400 shrink-0" />
                     )}
-                    <p className={`text-xs font-bold truncate ${active ? 'text-teal-900' : 'text-slate-800'}`}>
+                    <p className={`text-sm font-bold truncate ${active ? 'text-teal-900' : 'text-slate-800'}`}>
                       {d.name}
                     </p>
                   </div>
-                  <p className="text-[10px] text-slate-500 mt-0.5 truncate">
+                  <p className="text-xs text-slate-500 mt-0.5 truncate">
                     {d.state_or_area} • {d.recommended_duration || 'Custom stay'} • {spotsCount} spots
                   </p>
                 </div>
@@ -306,8 +306,8 @@ export const DestinationSightseeingSelector: React.FC<DestinationSightseeingSele
             );
           })}
           {visibleDestinations.length === 0 && (
-            <p className="text-xs text-slate-400 col-span-full py-4 text-center">
-              No places match that search. Try clearing the search box or switching State.
+            <p className="text-sm text-slate-400 col-span-full py-4 text-center">
+              No places match that search. Try clearing the search box or choosing another State.
             </p>
           )}
         </div>
@@ -315,33 +315,33 @@ export const DestinationSightseeingSelector: React.FC<DestinationSightseeingSele
 
       {/* Step C: Sightseeing Checkboxes under Each Chosen Destination */}
       {selectedDestinationObjects.length > 0 && (
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3.5 space-y-3">
+        <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-950">
+            <p className="inline-flex items-center gap-1.5 text-sm font-bold text-indigo-950">
               <Compass className="w-4 h-4 text-indigo-600" />
-              Step 3: Choose Sightseeing Points for Your Itinerary ({totalSelectedSpots} selected)
+              Step 3: Tick Sightseeing Places to Visit ({totalSelectedSpots} selected)
             </p>
-            <span className="inline-flex items-center gap-1 text-[11px] text-indigo-700 font-medium">
-              <Sparkles className="w-3 h-3" /> Selected points are used in both Automatic &amp; Manual Itinerary
+            <span className="inline-flex items-center gap-1 text-xs text-indigo-700 font-medium">
+              <Sparkles className="w-3.5 h-3.5" /> Used in both Automatic &amp; Manual tour plans
             </span>
           </div>
 
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             {selectedDestinationObjects.map((dest) => {
               const allSpots = parseAttractionsList(dest.attractions_json);
               const chosenSpots = selectedSightseeing[dest.name] ?? allSpots;
               const combinedDisplaySpots = Array.from(new Set([...allSpots, ...chosenSpots]));
 
               return (
-                <div key={dest.id} className="rounded-xl border border-indigo-100 bg-white p-3 space-y-2">
+                <div key={dest.id} className="rounded-xl border border-indigo-100 bg-white p-3.5 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-slate-900">{dest.name}</span>
-                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
-                        {chosenSpots.length}/{combinedDisplaySpots.length} sightseeing selected
+                      <span className="text-sm font-bold text-slate-900">{dest.name}</span>
+                      <span className="rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
+                        {chosenSpots.length}/{combinedDisplaySpots.length} places selected
                       </span>
                     </div>
-                    <div className="flex items-center gap-2 text-[11px]">
+                    <div className="flex items-center gap-2.5 text-xs">
                       <button
                         type="button"
                         onClick={() => setAllSpotsForDest(dest, true)}
@@ -360,7 +360,7 @@ export const DestinationSightseeingSelector: React.FC<DestinationSightseeingSele
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-2">
                     {combinedDisplaySpots.map((spot) => {
                       const checked = chosenSpots.includes(spot);
                       return (
@@ -368,20 +368,20 @@ export const DestinationSightseeingSelector: React.FC<DestinationSightseeingSele
                           key={spot}
                           type="button"
                           onClick={() => toggleSightseeingSpot(dest.name, spot)}
-                          className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                          className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs sm:text-sm font-medium transition-colors ${
                             checked
                               ? 'border-indigo-600 bg-indigo-600 text-white'
-                              : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                              : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
                           }`}
                         >
-                          {checked && <Check className="w-3 h-3" />}
+                          {checked && <Check className="w-3.5 h-3.5" />}
                           <span>{spot}</span>
                         </button>
                       );
                     })}
                   </div>
 
-                  <div className="flex gap-1.5 pt-1">
+                  <div className="flex gap-2 pt-1">
                     <input
                       type="text"
                       value={customSpotInputs[dest.name] || ''}
@@ -394,15 +394,15 @@ export const DestinationSightseeingSelector: React.FC<DestinationSightseeingSele
                           addCustomSpot(dest.name);
                         }
                       }}
-                      placeholder={`+ Add custom sightseeing in ${dest.name} (press Enter)`}
-                      className="flex-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] focus:border-indigo-500 focus:outline-none"
+                      placeholder={`Add another sightseeing spot in ${dest.name}...`}
+                      className="flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => addCustomSpot(dest.name)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-800 hover:bg-indigo-100"
+                      className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 py-1.5 text-xs font-semibold text-indigo-800 hover:bg-indigo-100"
                     >
-                      <Plus className="w-3 h-3" /> Add
+                      <Plus className="w-3.5 h-3.5" /> Add
                     </button>
                   </div>
                 </div>

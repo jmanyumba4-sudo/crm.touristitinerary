@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, Save } from 'lucide-react';
 import { DestinationSightseeingSelector } from '../components/DestinationSightseeingSelector';
 import { ApiError } from '../lib/api';
-import { POPULAR_INDIA_HUBS } from '../lib/panIndiaDestinations';
+import { MEAL_PLAN_OPTIONS, POPULAR_INDIA_HUBS } from '../lib/panIndiaDestinations';
 import { crmCreateInquiry, crmListDestinations } from '../lib/workspaceStore';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -37,6 +37,7 @@ export const NewInquiryPage: React.FC = () => {
 
   const [pickupLocation, setPickupLocation] = useState('NJP Railway Station / Bagdogra Airport (IXB)');
   const [dropLocation, setDropLocation] = useState('NJP Railway Station / Bagdogra Airport (IXB)');
+  const [mealPlan, setMealPlan] = useState('MAP');
   const [specialRequirements, setSpecialRequirements] = useState('');
   const [internalNotes, setInternalNotes] = useState('');
 
@@ -86,6 +87,7 @@ export const NewInquiryPage: React.FC = () => {
         drop_location: dropLocation,
         destinations: selectedDests,
         selected_sightseeing: selectedSightseeing,
+        meal_plan: mealPlan,
         special_requirements: specialRequirements,
         internal_notes: internalNotes,
         allow_duplicate: allowDuplicate,
@@ -94,7 +96,7 @@ export const NewInquiryPage: React.FC = () => {
       showToast(`Inquiry ${res.inquiry.inquiry_code} saved!`);
       if (goToQuote) {
         navigate(crmPath(`quotations/new?inquiryId=${res.inquiry.id}`), {
-          state: { selectedSightseeing },
+          state: { selectedSightseeing, mealPlan },
         });
       } else {
         navigate(crmPath('clients'));
@@ -317,7 +319,7 @@ export const NewInquiryPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">
                 From / Pickup Location *
@@ -329,7 +331,7 @@ export const NewInquiryPage: React.FC = () => {
                 value={pickupLocation}
                 onChange={(e) => setPickupLocation(e.target.value)}
                 placeholder="e.g. NJP / Bagdogra Airport (IXB)"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-teal-600"
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600"
               />
             </div>
             <div>
@@ -343,8 +345,24 @@ export const NewInquiryPage: React.FC = () => {
                 value={dropLocation}
                 onChange={(e) => setDropLocation(e.target.value)}
                 placeholder="e.g. NJP / Bagdogra Airport (IXB)"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-teal-600"
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600"
               />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">
+                Preferred Meal Plan *
+              </label>
+              <select
+                value={mealPlan}
+                onChange={(e) => setMealPlan(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-teal-600"
+              >
+                {MEAL_PLAN_OPTIONS.map((mp) => (
+                  <option key={mp.code} value={mp.code}>
+                    {mp.label}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
           <datalist id="india-pickup-hubs">

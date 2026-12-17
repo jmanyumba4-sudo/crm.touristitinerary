@@ -1214,6 +1214,20 @@ export const POPULAR_INDIA_HUBS: string[] = [
   'Mumbai / Pune Airport / Stn',
 ];
 
+export interface MealPlanOption {
+  code: 'EP' | 'CP' | 'MAP' | 'AP' | 'AI';
+  label: string;
+  shortLabel: string;
+}
+
+export const MEAL_PLAN_OPTIONS: MealPlanOption[] = [
+  { code: 'EP', label: 'EP — Room Only (No Meals Included)', shortLabel: 'EP (Room Only)' },
+  { code: 'CP', label: 'CP — Daily Breakfast Only', shortLabel: 'CP (Breakfast)' },
+  { code: 'MAP', label: 'MAP — Daily Breakfast & Dinner', shortLabel: 'MAP (Breakfast + Dinner)' },
+  { code: 'AP', label: 'AP — All Meals (Breakfast, Lunch & Dinner)', shortLabel: 'AP (All Meals)' },
+  { code: 'AI', label: 'AI — All Inclusive (Meals & Snacks)', shortLabel: 'AI (All Inclusive)' },
+];
+
 export function parseAttractionsList(rawJson: string): string[] {
   try {
     const arr = JSON.parse(rawJson || '[]');

@@ -46,10 +46,10 @@ function formatSightseeingBlock(
   const cleanSpots = uniqueStrings(spots);
   const sightseeingSentence =
     cleanSpots.length > 0
-      ? `Sightseeing Points Covered: ${cleanSpots.join(', ')}.`
+      ? `Today you will visit: ${cleanSpots.join(', ')}.`
       : '';
 
-  const baseDesc = summary.trim() || `${title} sightseeing tour.`;
+  const baseDesc = summary.trim() || `Enjoy a full-day tour of ${title}.`;
   const description = sightseeingSentence
     ? `${baseDesc}${baseDesc.endsWith('.') ? '' : '.'} ${sightseeingSentence}`
     : baseDesc;
@@ -233,11 +233,11 @@ export function generateDraftItinerary(params: {
   result.push({
     dayNumber: 1,
     dateLabel: addDaysToIso(params.startDate, 0),
-    title: firstDest ? `Arrival at ${pickup} & Transfer to ${firstDest.name}` : `Arrival at ${pickup}`,
+    title: firstDest ? `Pickup at ${pickup} & Drive to ${firstDest.name}` : `Pickup at ${pickup}`,
     location: firstDest ? firstDest.name : pickup,
     description: firstDest
-      ? `Meet and greet upon arrival at ${pickup}. Scenic drive to ${firstDest.name} and check-in at your hotel. Evening leisure${firstAttractions.length > 0 ? ` (time permitting, explore ${firstAttractions.join(', ')})` : ''}.`
-      : `Meet upon arrival at ${pickup} and transfer to hotel.`,
+      ? `Welcome! Our driver will pick you up from ${pickup} and take you to ${firstDest.name}. Check into your hotel and rest.${firstAttractions.length > 0 ? ` In the evening, if time allows, visit ${firstAttractions.join(', ')}.` : ''}`
+      : `Our driver will pick you up from ${pickup} and drop you at your hotel.`,
     activities: arrivalHighlights,
     seasonalNote: firstDest?.seasonal_advisory || '',
   });
@@ -302,15 +302,15 @@ export function generateDraftItinerary(params: {
         const hub = dests[i % dests.length] || firstDest;
         const hubSpots = hub ? resolveSpotsForDest(hub) : [];
         const formatted = formatSightseeingBlock(
-          `${hub?.name || 'Local'} Exploration & Leisure`,
-          `Leisure morning and optional sightseeing around ${hub?.name || 'local viewpoints'}, local markets, and cafes.`,
+          `${hub?.name || 'Local'} Sightseeing & Relax Time`,
+          `Enjoy a relaxed morning after breakfast. Explore nearby viewpoints, local markets, and cafes in ${hub?.name || 'town'}.`,
           hubSpots,
           hub?.seasonal_advisory
         );
         result.push({
           dayNumber: dayNum,
           dateLabel: addDaysToIso(params.startDate, dayNum - 1),
-          title: `${hub?.name || 'Local'} Sightseeing & Leisure`,
+          title: `${hub?.name || 'Local'} Free Time & Local Tour`,
           location: hub?.name || 'Destination',
           description: formatted.description,
           activities: formatted.activities,
@@ -324,11 +324,11 @@ export function generateDraftItinerary(params: {
   result.push({
     dayNumber: totalDays,
     dateLabel: addDaysToIso(params.startDate, totalDays - 1),
-    title: lastDest ? `Departure from ${lastDest.name} to ${drop}` : `Departure to ${drop}`,
+    title: lastDest ? `Hotel Check-out from ${lastDest.name} & Drop at ${drop}` : `Drop at ${drop}`,
     location: drop,
-    description: `After breakfast, check out from your hotel in ${lastDest?.name || 'the hill town'} and transfer smoothly to ${drop} for your onward journey with wonderful memories.`,
-    activities: ['Breakfast & Hotel Check-out', `Private transfer to ${drop}`],
-    seasonalNote: 'Please keep sufficient buffer time for mountain road traffic prior to flight/train departure.',
+    description: `After breakfast, check out from your hotel in ${lastDest?.name || 'town'}. Our cab will drop you safely at ${drop} for your return flight or train home.`,
+    activities: ['Breakfast & Hotel Check-out', `Private cab drop at ${drop}`],
+    seasonalNote: 'Please leave early enough to avoid road traffic before your flight or train.',
   });
 
   return result;

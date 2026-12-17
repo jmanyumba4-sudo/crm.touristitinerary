@@ -64,6 +64,7 @@ Trip Parameters:
 - Duration: ${nights} Nights / ${days} Days (${cleanStr(body.startDate, 20) || 'TBD'} to ${cleanStr(body.endDate, 20) || 'TBD'})
 - Travellers: ${Math.max(1, Number(body.adults || 2))} Adults, ${Math.max(0, Number(body.children || 0))} Children
 - Trip Style: ${cleanStr(body.tripStyle, 80) || 'Family & Sightseeing'}
+- Meal Plan: ${cleanStr(body.mealPlan, 40) || 'MAP (Breakfast & Dinner)'}
 - Pickup: ${cleanStr(body.pickupLocation, 140) || 'Airport / Railway Station'}
 - Drop: ${cleanStr(body.dropLocation, 140) || 'Airport / Railway Station'}
 - Hotels Planned: ${cleanStr(body.hotelsSummary, 300) || 'Standard / Deluxe Hotels'}
@@ -90,7 +91,9 @@ Return ONLY valid JSON with this exact schema:
 
 Rules:
 - Generate EXACTLY ${days} items inside "itinerary", numbered 1 through ${days}.
+- Write in VERY SIMPLE, clear, everyday English so customers can easily read and understand every day's plan.
 - Prioritize the exact Selected Sightseeing Spots listed above.
+- Mention the Meal Plan (${cleanStr(body.mealPlan, 40) || 'MAP'}) accurately in inclusions & WhatsApp pitch.
 - Do NOT invent rupee package prices.`;
 
   const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];

@@ -150,6 +150,7 @@ export interface Inquiry {
   destinations_json: string;
   destinations_text: string;
   selected_sightseeing_json?: string;
+  meal_plan?: string;
   special_requirements: string;
   internal_notes: string;
   status: InquiryStatus;

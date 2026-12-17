@@ -13,7 +13,6 @@ import {
   Loader2,
   MessageCircle,
   Plus,
-  Sparkles,
   Trash2,
   Wand2,
 } from 'lucide-react';
@@ -37,7 +36,7 @@ import {
   saveLocalGeminiKey,
 } from '../lib/aiQuotation';
 import { DestinationSightseeingSelector } from '../components/DestinationSightseeingSelector';
-import { POPULAR_INDIA_HUBS } from '../lib/panIndiaDestinations';
+import { MEAL_PLAN_OPTIONS, POPULAR_INDIA_HUBS } from '../lib/panIndiaDestinations';
 import { PdfTemplateSelector } from '../components/PdfTemplateSelector';
 import { dispatchWhatsAppMessage } from '../lib/whatsapp';
 import { getUniqueTourVisuals } from '../lib/destinationImages';
@@ -78,6 +77,7 @@ export const QuotationGeneratorPage: React.FC = () => {
   const routeLocation = useLocation();
   const initialLocationState = (routeLocation.state || {}) as {
     selectedSightseeing?: Record<string, string[]>;
+    mealPlan?: string;
   };
   const initialInquiryId = searchParams.get('inquiryId') || '';
   const initialQuotationId = searchParams.get('quotationId') || '';
@@ -112,11 +112,12 @@ export const QuotationGeneratorPage: React.FC = () => {
   const [days, setDays] = useState(5);
   const [pickupLocation, setPickupLocation] = useState('NJP / Bagdogra Airport (IXB)');
   const [dropLocation, setDropLocation] = useState('NJP / Bagdogra Airport (IXB)');
+  const [mealPlan, setMealPlan] = useState(() => initialLocationState.mealPlan || 'MAP');
   const [selectedDestNames, setSelectedDestNames] = useState<string[]>(['Gangtok']);
   const [selectedSightseeing, setSelectedSightseeing] = useState<Record<string, string[]>>(
     () => initialLocationState.selectedSightseeing || {}
   );
-  const [itineraryBuildMode, setItineraryBuildMode] = useState<'auto' | 'manual'>('auto');
+  const [itineraryBuildMode, setItineraryBuildMode] = useState<'auto' | 'manual' | 'blank'>('auto');
 
   // Pricing State
   const [calculationMode, setCalculationMode] = useState<'itemized_fixed' | 'per_person_base'>('itemized_fixed');
@@ -242,6 +243,9 @@ export const QuotationGeneratorPage: React.FC = () => {
     setDays(inq.days);
     setPickupLocation(inq.pickup_location);
     setDropLocation(inq.drop_location);
+    if (inq.meal_plan) {
+      setMealPlan(inq.meal_plan);
+    }
     let dests: string[] = [];
     try {
       dests = JSON.parse(inq.destinations_json || '[]');
@@ -533,6 +537,7 @@ export const QuotationGeneratorPage: React.FC = () => {
           dropLocation,
           clientName: clientName.trim() || 'Valued Guest',
           tripStyle: aiTripStyle,
+          mealPlan,
           hotelsSummary,
           vehiclesSummary,
           specialRequirements: internalNotes.trim(),
@@ -555,8 +560,8 @@ export const QuotationGeneratorPage: React.FC = () => {
       setShowAiKeyPrompt(false);
       showToast(
         draft.source === 'smart-auto'
-          ? `Automatically generated ${draft.itinerary.length}-day itinerary, inclusions & WhatsApp pitch from your selected sightseeing points!`
-          : `Gemini AI (${draft.modelUsed}) generated ${draft.itinerary.length}-day itinerary & WhatsApp pitch!`
+          ? `Automatically created ${draft.itinerary.length}-day tour plan in simple English!`
+          : `Gemini AI created ${draft.itinerary.length}-day tour plan & WhatsApp message!`
       );
     } catch (err) {
       showToast(
@@ -566,6 +571,29 @@ export const QuotationGeneratorPage: React.FC = () => {
     } finally {
       setAiGenerating(false);
     }
+  };
+
+  const handleRunSelectedGenerator = (mode: 'auto' | 'manual' | 'blank' = itineraryBuildMode) => {
+    setItineraryBuildMode(mode);
+    if (mode === 'auto') {
+      void handleAiGenerateQuotation();
+      return;
+    }
+    if (mode === 'manual') {
+      handleRegenerateItinerary();
+      return;
+    }
+    const blankDays = Array.from({ length: Math.max(1, days) }, (_, idx) => ({
+      dayNumber: idx + 1,
+      dateLabel: `Day ${idx + 1}`,
+      title: `Day ${idx + 1} Plan`,
+      location: selectedDestNames[idx % Math.max(1, selectedDestNames.length)] || 'Tour Stop',
+      description: '',
+      activities: [],
+      seasonalNote: '',
+    }));
+    setItinerary(blankDays);
+    showToast(`Added ${blankDays.length} blank day cards so you can type your own plan!`);
   };
 
   const addHotelLine = (hotelId?: string) => {
@@ -579,7 +607,7 @@ export const QuotationGeneratorPage: React.FC = () => {
         destination: h?.destination_name || selectedDestNames[0] || 'Gangtok',
         category: h?.category || 'Standard',
         roomType: h?.room_type || 'Deluxe Room',
-        mealPlan: h?.meal_plan || 'MAP',
+        mealPlan: h?.meal_plan || mealPlan || 'MAP',
         rooms: Math.max(1, Math.ceil((adults + children) / 2)),
         nights: Math.max(1, nights),
         ratePerRoomNight: h?.price_per_room_night ?? 0,
@@ -795,30 +823,40 @@ export const QuotationGeneratorPage: React.FC = () => {
 
   return (
     <form onSubmit={handleSaveAndGeneratePdf} className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">
             {editingQuotationId
               ? `Edit Quotation (${editingQuotationCode})`
-              : 'Automatic Quotation Generator'}
+              : 'Create Tour Quotation'}
           </h1>
-          <p className="text-sm text-slate-500">
-            Configure hotels, vehicles, pricing & day-wise itinerary, then download A4 PDF directly in browser.
+          <p className="text-sm text-slate-600 mt-0.5">
+            Fill in guest details, meal plan, hotels and cab, create your day-by-day plan in simple English, and download a clean PDF.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <select
+            value={itineraryBuildMode}
+            onChange={(e) => setItineraryBuildMode(e.target.value as 'auto' | 'manual' | 'blank')}
+            className="rounded-xl border border-indigo-300 bg-indigo-50 px-3.5 py-2 text-sm font-semibold text-indigo-950 focus:border-indigo-500"
+            aria-label="Choose how to generate quotation"
+          >
+            <option value="auto">Automatic Plan (Full Tour + Meals + Pitch)</option>
+            <option value="manual">Manual Plan (From Selected Sightseeing)</option>
+            <option value="blank">Write Custom Plan Manually (Blank Days)</option>
+          </select>
           <button
             type="button"
             disabled={aiGenerating}
-            onClick={() => handleAiGenerateQuotation()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-95 disabled:opacity-60"
+            onClick={() => handleRunSelectedGenerator()}
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-95 disabled:opacity-60"
           >
             {aiGenerating ? (
               <Loader2 className="w-4 h-4 animate-spin" />
             ) : (
               <Wand2 className="w-4 h-4" />
             )}
-            {aiGenerating ? 'Generating Auto Draft...' : 'Generate Automatically'}
+            {aiGenerating ? 'Creating Plan...' : 'Generate Plan'}
           </button>
           {editingQuotationId ? (
             <Link
@@ -928,55 +966,55 @@ export const QuotationGeneratorPage: React.FC = () => {
           {/* Section A: Client & Destinations */}
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
             <h2 className="text-base font-bold text-slate-900">1. Client & Travel Details</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Client Name *</label>
+                <label className="block text-sm font-semibold text-slate-700 mb-1">Client Name *</label>
                 <input
                   required
                   value={clientName}
                   onChange={(e) => setClientName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Mobile *</label>
+                <label className="block text-sm font-semibold text-slate-700 mb-1">Mobile *</label>
                 <input
                   required
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">WhatsApp</label>
+                <label className="block text-sm font-semibold text-slate-700 mb-1">WhatsApp</label>
                 <input
                   value={whatsapp}
                   onChange={(e) => setWhatsapp(e.target.value)}
                   placeholder="Same as mobile"
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Start Date</label>
+                <label className="block text-sm font-semibold text-slate-700 mb-1">Start Date</label>
                 <input
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">End Date</label>
+                <label className="block text-sm font-semibold text-slate-700 mb-1">End Date</label>
                 <input
                   type="date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">Nights</label>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">Nights</label>
                   <input
                     type="number"
                     min={0}
@@ -986,30 +1024,30 @@ export const QuotationGeneratorPage: React.FC = () => {
                       setNights(n);
                       setDays(n + 1);
                     }}
-                    className="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-sm"
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">Days</label>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">Days</label>
                   <input
                     type="number"
                     min={1}
                     value={days}
                     onChange={(e) => setDays(Math.max(1, Number(e.target.value)))}
-                    className="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-sm"
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Adults / Children</label>
-                <div className="grid grid-cols-2 gap-2">
+                <label className="block text-sm font-semibold text-slate-700 mb-1">Adults / Children</label>
+                <div className="grid grid-cols-2 gap-2.5">
                   <input
                     type="number"
                     min={1}
                     value={adults}
                     onChange={(e) => setAdults(Math.max(1, Number(e.target.value)))}
                     title="Adults"
-                    className="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-sm"
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"
                   />
                   <input
                     type="number"
@@ -1017,27 +1055,43 @@ export const QuotationGeneratorPage: React.FC = () => {
                     value={children}
                     onChange={(e) => setChildren(Math.max(0, Number(e.target.value)))}
                     title="Children"
-                    className="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-sm"
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">From / Pickup</label>
+                <label className="block text-sm font-semibold text-slate-700 mb-1">From / Pickup</label>
                 <input
                   list="qtn-india-hubs"
                   value={pickupLocation}
                   onChange={(e) => setPickupLocation(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">To / Drop</label>
+                <label className="block text-sm font-semibold text-slate-700 mb-1">To / Drop</label>
                 <input
                   list="qtn-india-hubs"
                   value={dropLocation}
                   onChange={(e) => setDropLocation(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
                 />
+              </div>
+              <div className="sm:col-span-2 lg:col-span-3">
+                <label className="block text-sm font-semibold text-slate-700 mb-1">
+                  Meal Plan (Food Included in Package)
+                </label>
+                <select
+                  value={mealPlan}
+                  onChange={(e) => setMealPlan(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-teal-600"
+                >
+                  {MEAL_PLAN_OPTIONS.map((mp) => (
+                    <option key={mp.code} value={mp.code}>
+                      {mp.label}
+                    </option>
+                  ))}
+                </select>
               </div>
               <datalist id="qtn-india-hubs">
                 {POPULAR_INDIA_HUBS.map((hub) => (
@@ -1118,7 +1172,7 @@ export const QuotationGeneratorPage: React.FC = () => {
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-6 gap-2.5">
                       <input
                         value={line.hotelName}
                         onChange={(e) => {
@@ -1127,7 +1181,7 @@ export const QuotationGeneratorPage: React.FC = () => {
                           setHotelLines(next);
                         }}
                         placeholder="Hotel Name"
-                        className="col-span-2 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                        className="sm:col-span-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
                       />
                       <input
                         value={line.destination}
@@ -1137,10 +1191,28 @@ export const QuotationGeneratorPage: React.FC = () => {
                           setHotelLines(next);
                         }}
                         placeholder="City"
-                        className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                        className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
                       />
                       <div>
-                        <label className="block text-[10px] text-slate-500">Rooms</label>
+                        <label className="block text-xs font-medium text-slate-500">Meal Plan</label>
+                        <select
+                          value={line.mealPlan}
+                          onChange={(e) => {
+                            const next = [...hotelLines];
+                            next[idx] = { ...line, mealPlan: e.target.value };
+                            setHotelLines(next);
+                          }}
+                          className="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm font-semibold"
+                        >
+                          {MEAL_PLAN_OPTIONS.map((mp) => (
+                            <option key={mp.code} value={mp.code}>
+                              {mp.shortLabel}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-slate-500">Rooms</label>
                         <input
                           type="number"
                           min={1}
@@ -1150,39 +1222,41 @@ export const QuotationGeneratorPage: React.FC = () => {
                             next[idx] = { ...line, rooms: Math.max(1, Number(e.target.value)) };
                             setHotelLines(next);
                           }}
-                          className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs"
+                          className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm"
                         />
                       </div>
-                      <div>
-                        <label className="block text-[10px] text-slate-500">Nights</label>
-                        <input
-                          type="number"
-                          min={1}
-                          value={line.nights}
-                          onChange={(e) => {
-                            const next = [...hotelLines];
-                            next[idx] = { ...line, nights: Math.max(1, Number(e.target.value)) };
-                            setHotelLines(next);
-                          }}
-                          className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[10px] text-slate-500">Rate/Rm/Ngt</label>
-                        <input
-                          type="number"
-                          min={0}
-                          value={line.ratePerRoomNight}
-                          onChange={(e) => {
-                            const next = [...hotelLines];
-                            next[idx] = { ...line, ratePerRoomNight: Math.max(0, Number(e.target.value)) };
-                            setHotelLines(next);
-                          }}
-                          className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold"
-                        />
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <div>
+                          <label className="block text-xs font-medium text-slate-500">Nights</label>
+                          <input
+                            type="number"
+                            min={1}
+                            value={line.nights}
+                            onChange={(e) => {
+                              const next = [...hotelLines];
+                              next[idx] = { ...line, nights: Math.max(1, Number(e.target.value)) };
+                              setHotelLines(next);
+                            }}
+                            className="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-medium text-slate-500">Rate</label>
+                          <input
+                            type="number"
+                            min={0}
+                            value={line.ratePerRoomNight}
+                            onChange={(e) => {
+                              const next = [...hotelLines];
+                              next[idx] = { ...line, ratePerRoomNight: Math.max(0, Number(e.target.value)) };
+                              setHotelLines(next);
+                            }}
+                            className="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm font-semibold"
+                          />
+                        </div>
                       </div>
                     </div>
-                    <div className="flex justify-between text-xs text-slate-600">
+                    <div className="flex justify-between text-sm text-slate-600">
                       <span>{line.category} • {line.roomType} • {line.mealPlan}</span>
                       <span className="font-bold text-slate-900">
                         Subtotal: {formatINR(calculateHotelLineTotal(line))}
@@ -1598,8 +1672,8 @@ export const QuotationGeneratorPage: React.FC = () => {
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-teal-700" />
-                <h2 className="text-base font-bold text-slate-900">5. Day-Wise Itinerary Builder</h2>
+                <Calendar className="w-5 h-5 text-teal-700" />
+                <h2 className="text-lg font-bold text-slate-900">5. Day-by-Day Tour Plan</h2>
               </div>
               <div className="flex flex-wrap gap-2">
                 {customItineraries.length > 0 && (
@@ -1650,50 +1724,45 @@ export const QuotationGeneratorPage: React.FC = () => {
                 <select
                   value={aiTripStyle}
                   onChange={(e) => setAiTripStyle(e.target.value)}
-                  className="rounded-xl border border-violet-200 bg-violet-50 px-2.5 py-1.5 text-xs font-semibold text-violet-900"
-                  title="AI Trip Style"
+                  className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800"
+                  title="Trip Type"
                 >
-                  <option value="Family & Sightseeing">Family & Sightseeing</option>
-                  <option value="Honeymoon & Romantic">Honeymoon & Romantic</option>
-                  <option value="Adventure & Hills">Adventure & Hills</option>
-                  <option value="Luxury & Leisure">Luxury & Leisure</option>
-                  <option value="Group / Corporate">Group / Corporate</option>
+                  <option value="Family & Sightseeing">Trip Type: Family & Sightseeing</option>
+                  <option value="Honeymoon & Romantic">Trip Type: Honeymoon & Romantic</option>
+                  <option value="Adventure & Hills">Trip Type: Adventure & Hills</option>
+                  <option value="Luxury & Leisure">Trip Type: Luxury & Leisure</option>
+                  <option value="Group / Corporate">Trip Type: Group / Corporate</option>
+                </select>
+                <select
+                  value={itineraryBuildMode}
+                  onChange={(e) => setItineraryBuildMode(e.target.value as 'auto' | 'manual' | 'blank')}
+                  className="rounded-xl border border-indigo-300 bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-950"
+                  title="Choose how to generate itinerary"
+                >
+                  <option value="auto">Auto Generate (Full Simple English Plan)</option>
+                  <option value="manual">Manual Build (From Checked Sightseeing)</option>
+                  <option value="blank">Write Myself (Blank Day Cards)</option>
                 </select>
                 <button
                   type="button"
                   disabled={aiGenerating}
-                  onClick={() => handleAiGenerateQuotation()}
-                  className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold shadow-sm transition-all disabled:opacity-60 ${
-                    itineraryBuildMode === 'auto'
-                      ? 'bg-gradient-to-r from-violet-600 to-indigo-600 text-white'
-                      : 'border border-violet-200 bg-violet-50 text-violet-800 hover:bg-violet-100'
-                  }`}
+                  onClick={() => handleRunSelectedGenerator()}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-95 disabled:opacity-60"
                 >
                   {aiGenerating ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <Loader2 className="w-4 h-4 animate-spin" />
                   ) : (
-                    <Bot className="w-3.5 h-3.5" />
+                    <Bot className="w-4 h-4" />
                   )}
-                  {aiGenerating ? 'Generating...' : 'Generate Automatically (AI)'}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleRegenerateItinerary}
-                  className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all ${
-                    itineraryBuildMode === 'manual'
-                      ? 'bg-teal-700 text-white shadow-sm'
-                      : 'border border-teal-200 bg-teal-50 text-teal-800 hover:bg-teal-100'
-                  }`}
-                >
-                  <Sparkles className="w-3.5 h-3.5" /> Build Manually from Sightseeing
+                  {aiGenerating ? 'Creating Plan...' : 'Create Tour Plan'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowAiKeyPrompt((v) => !v)}
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-medium text-slate-600 hover:bg-slate-100"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100"
                   title="Optional: Connect personal Google Gemini API key"
                 >
-                  <KeyRound className="w-3 h-3" /> {aiKeyInput ? 'Gemini Key Saved' : 'API Key'}
+                  <KeyRound className="w-3.5 h-3.5" /> {aiKeyInput ? 'Gemini Key Saved' : 'API Key'}
                 </button>
                 <button
                   type="button"
@@ -1703,7 +1772,7 @@ export const QuotationGeneratorPage: React.FC = () => {
                       {
                         dayNumber: prev.length + 1,
                         dateLabel: `Day ${prev.length + 1}`,
-                        title: 'Sightseeing Day',
+                        title: `Day ${prev.length + 1} Sightseeing`,
                         location: selectedDestNames[0] || '',
                         description: '',
                         activities: [],
@@ -1711,9 +1780,9 @@ export const QuotationGeneratorPage: React.FC = () => {
                       },
                     ])
                   }
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
                 >
-                  <Plus className="w-3.5 h-3.5" /> Add Day
+                  <Plus className="w-4 h-4" /> Add Day
                 </button>
               </div>
             </div>
@@ -1762,11 +1831,11 @@ export const QuotationGeneratorPage: React.FC = () => {
               )}
 
               {aiWhatsappPitch && (
-                <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3.5 space-y-2">
+                <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-900">
-                      <Bot className="w-3.5 h-3.5" />
-                      AI WhatsApp Sales Pitch {aiModelUsed ? `(${aiModelUsed})` : ''}
+                    <p className="inline-flex items-center gap-2 text-sm font-bold text-indigo-900">
+                      <Bot className="w-4 h-4" />
+                      Ready WhatsApp Message for Customer {aiModelUsed ? `(${aiModelUsed})` : ''}
                     </p>
                     <div className="flex items-center gap-2">
                       <button
@@ -1774,14 +1843,14 @@ export const QuotationGeneratorPage: React.FC = () => {
                         onClick={async () => {
                           try {
                             await navigator.clipboard.writeText(aiWhatsappPitch);
-                            showToast('AI WhatsApp pitch copied!');
+                            showToast('WhatsApp message copied!');
                           } catch {
                             showToast('Copy failed — select and copy text manually.', 'error');
                           }
                         }}
-                        className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-indigo-800 hover:bg-indigo-100"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-800 hover:bg-indigo-100"
                       >
-                        <Copy className="w-3 h-3" /> Copy Pitch
+                        <Copy className="w-3.5 h-3.5" /> Copy Message
                       </button>
                       {(whatsapp || phone) && (
                         <button
@@ -1796,7 +1865,7 @@ export const QuotationGeneratorPage: React.FC = () => {
                                 '_blank',
                                 'noopener,noreferrer'
                               );
-                              showToast('Opened WhatsApp pitch for client.');
+                              showToast('Opened WhatsApp message for customer.');
                               return;
                             }
                             const res = await dispatchWhatsAppMessage({
@@ -1809,28 +1878,28 @@ export const QuotationGeneratorPage: React.FC = () => {
                               message: aiWhatsappPitch,
                             });
                             if (res.mode === 'cloud_api' && res.ok) {
-                              showToast(`Sent AI pitch directly via WhatsApp Cloud API to ${targetNum}!`);
+                              showToast(`Sent WhatsApp message directly to ${targetNum}!`);
                             } else if (res.ok) {
-                              showToast('Opened WhatsApp pitch for client.');
+                              showToast('Opened WhatsApp message for customer.');
                             } else {
                               showToast(res.error || 'WhatsApp dispatch failed.', 'error');
                             }
                           }}
-                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700"
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
                         >
-                          <MessageCircle className="w-3 h-3" /> Send Pitch
+                          <MessageCircle className="w-3.5 h-3.5" /> Send on WhatsApp
                         </button>
                       )}
                     </div>
                   </div>
-                  <p className="whitespace-pre-line text-xs text-slate-700">{aiWhatsappPitch}</p>
+                  <p className="whitespace-pre-line text-sm leading-relaxed text-slate-800">{aiWhatsappPitch}</p>
                 </div>
               )}
 
               {itinerary.map((day, idx) => (
-                <div key={idx} className="rounded-xl border border-slate-200 p-3.5 bg-slate-50/70 space-y-2">
+                <div key={idx} className="rounded-xl border border-slate-200 p-4 bg-slate-50/70 space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-lg bg-teal-700 text-white px-2.5 py-0.5 text-xs font-bold">
+                    <span className="rounded-lg bg-teal-700 text-white px-3 py-1 text-sm font-bold">
                       Day {day.dayNumber} • {day.dateLabel}
                     </span>
                     <button
@@ -1842,78 +1911,93 @@ export const QuotationGeneratorPage: React.FC = () => {
                             .map((d, i) => ({ ...d, dayNumber: i + 1 }))
                         )
                       }
-                      className="text-rose-600 p-1 hover:bg-rose-50 rounded-lg"
+                      className="text-rose-600 p-1.5 hover:bg-rose-50 rounded-lg"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    <input
-                      value={day.title}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">Day Heading</label>
+                      <input
+                        value={day.title}
+                        onChange={(e) => {
+                          const next = [...itinerary];
+                          next[idx] = { ...day, title: e.target.value };
+                          setItinerary(next);
+                        }}
+                        placeholder="e.g. Gangtok Local Sightseeing"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">City / Place</label>
+                      <input
+                        value={day.location}
+                        onChange={(e) => {
+                          const next = [...itinerary];
+                          next[idx] = { ...day, location: e.target.value };
+                          setItinerary(next);
+                        }}
+                        placeholder="Location"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Day Plan (Simple English)</label>
+                    <textarea
+                      rows={3}
+                      value={day.description}
                       onChange={(e) => {
                         const next = [...itinerary];
-                        next[idx] = { ...day, title: e.target.value };
+                        next[idx] = { ...day, description: e.target.value };
                         setItinerary(next);
                       }}
-                      placeholder="Day Title"
-                      className="sm:col-span-2 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold"
-                    />
-                    <input
-                      value={day.location}
-                      onChange={(e) => {
-                        const next = [...itinerary];
-                        next[idx] = { ...day, location: e.target.value };
-                        setItinerary(next);
-                      }}
-                      placeholder="Location"
-                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                      placeholder="Write simple day plan for the customer..."
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm leading-relaxed"
                     />
                   </div>
-                  <textarea
-                    rows={2}
-                    value={day.description}
-                    onChange={(e) => {
-                      const next = [...itinerary];
-                      next[idx] = { ...day, description: e.target.value };
-                      setItinerary(next);
-                    }}
-                    placeholder="Detailed day description..."
-                    className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
-                  />
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <input
-                      value={day.activities.join(', ')}
-                      onChange={(e) => {
-                        const next = [...itinerary];
-                        next[idx] = {
-                          ...day,
-                          activities: e.target.value
-                            .split(',')
-                            .map((s) => s.trim())
-                            .filter(Boolean),
-                        };
-                        setItinerary(next);
-                      }}
-                      placeholder="Highlights (comma-separated)"
-                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
-                    />
-                    <input
-                      value={day.seasonalNote}
-                      onChange={(e) => {
-                        const next = [...itinerary];
-                        next[idx] = { ...day, seasonalNote: e.target.value };
-                        setItinerary(next);
-                      }}
-                      placeholder="Permit / Seasonal advisory"
-                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-amber-800"
-                    />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">Places Visited</label>
+                      <input
+                        value={day.activities.join(', ')}
+                        onChange={(e) => {
+                          const next = [...itinerary];
+                          next[idx] = {
+                            ...day,
+                            activities: e.target.value
+                              .split(',')
+                              .map((s) => s.trim())
+                              .filter(Boolean),
+                          };
+                          setItinerary(next);
+                        }}
+                        placeholder="Sightseeing spots separated by commas"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">Travel Tip (Optional)</label>
+                      <input
+                        value={day.seasonalNote}
+                        onChange={(e) => {
+                          const next = [...itinerary];
+                          next[idx] = { ...day, seasonalNote: e.target.value };
+                          setItinerary(next);
+                        }}
+                        placeholder="Any permit or weather note for guest"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-amber-800"
+                      />
+                    </div>
                   </div>
                   {availableSightseeingPoints.length > 0 && (
                     <div className="pt-1">
-                      <p className="text-[11px] font-semibold text-slate-500 mb-1">
-                        Quick Add Sightseeing Spot to Day {day.dayNumber}:
+                      <p className="text-xs font-semibold text-slate-600 mb-1.5">
+                        Tap places to add into Day {day.dayNumber}:
                       </p>
-                      <div className="flex flex-wrap gap-1">
+                      <div className="flex flex-wrap gap-1.5">
                         {availableSightseeingPoints.map((spot) => {
                           const alreadyAdded = day.activities.some(
                             (a) => a.toLowerCase() === spot.toLowerCase()
@@ -1930,10 +2014,10 @@ export const QuotationGeneratorPage: React.FC = () => {
                                 next[idx] = { ...day, activities: nextActs };
                                 setItinerary(next);
                               }}
-                              className={`rounded-md px-2 py-0.5 text-[11px] font-medium border transition-colors ${
+                              className={`rounded-lg px-2.5 py-1 text-xs font-medium border transition-colors ${
                                 alreadyAdded
                                   ? 'bg-teal-700 text-white border-teal-700'
-                                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
                               }`}
                             >
                               {alreadyAdded ? '✓ ' : '+ '}
@@ -1951,34 +2035,34 @@ export const QuotationGeneratorPage: React.FC = () => {
 
           {/* Section F: Inclusions, Exclusions, Terms */}
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
-            <h2 className="text-base font-bold text-slate-900">6. Inclusions, Exclusions & Terms</h2>
+            <h2 className="text-lg font-bold text-slate-900">6. Included, Not Included &amp; Terms</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Inclusions</label>
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">What is Included (Inclusions)</label>
                 <textarea
-                  rows={4}
+                  rows={5}
                   value={inclusions}
                   onChange={(e) => setInclusions(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm leading-relaxed"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Exclusions</label>
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">What is Not Included (Exclusions)</label>
                 <textarea
-                  rows={4}
+                  rows={5}
                   value={exclusions}
                   onChange={(e) => setExclusions(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm leading-relaxed"
                 />
               </div>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">Terms & Conditions</label>
+              <label className="block text-sm font-semibold text-slate-700 mb-1.5">Booking Terms &amp; Conditions</label>
               <textarea
-                rows={3}
+                rows={4}
                 value={terms}
                 onChange={(e) => setTerms(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm leading-relaxed"
               />
             </div>
           </div>

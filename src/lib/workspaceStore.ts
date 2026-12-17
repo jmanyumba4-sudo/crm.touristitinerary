@@ -532,6 +532,7 @@ export async function crmCreateInquiry(
       body.selected_sightseeing && typeof body.selected_sightseeing === 'object'
         ? JSON.stringify(body.selected_sightseeing)
         : undefined,
+    meal_plan: String(body.meal_plan || 'MAP'),
     special_requirements: String(body.special_requirements || ''),
     internal_notes: String(body.internal_notes || ''),
     status: 'pending',
@@ -582,6 +583,7 @@ export async function crmUpdateInquiry(
       body.selected_sightseeing && typeof body.selected_sightseeing === 'object'
         ? JSON.stringify(body.selected_sightseeing)
         : ws.inquiries[idx].selected_sightseeing_json,
+    meal_plan: body.meal_plan ? String(body.meal_plan) : ws.inquiries[idx].meal_plan,
     special_requirements: String(body.special_requirements || ''),
     internal_notes: String(body.internal_notes || ''),
     status: (body.status as InquiryStatus) || ws.inquiries[idx].status,
