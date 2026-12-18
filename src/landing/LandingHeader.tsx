@@ -69,7 +69,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = () => {
             How it works
           </Link>
           <Link
-            to="/#pricing"
+            to="/pricing"
             className="text-[#10282B] no-underline transition hover:text-[#0B6B6A]"
           >
             Pricing
@@ -114,7 +114,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = () => {
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="border-t border-[#E6DFD2] bg-white px-5 py-4 md:hidden">
+        <div className="max-h-[82vh] overflow-y-auto border-t border-[#E6DFD2] bg-white px-5 py-4 md:hidden">
           <nav className="flex flex-col gap-2 text-[15px]" aria-label="Mobile Navigation">
             <button
               type="button"
@@ -161,7 +161,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = () => {
               How it works
             </Link>
             <Link
-              to="/#pricing"
+              to="/pricing"
               onClick={() => setMobileOpen(false)}
               className="rounded-[8px] px-3 py-2 text-[#10282B] no-underline hover:bg-[#E3EFEE]"
             >

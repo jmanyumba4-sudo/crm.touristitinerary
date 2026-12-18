@@ -32,6 +32,9 @@ const ContactPage = lazy(() =>
 const HowItWorksPage = lazy(() =>
   import('./pages/HowItWorksPage').then((m) => ({ default: m.HowItWorksPage }))
 );
+const PublicPricingPage = lazy(() =>
+  import('./pages/PublicPricingPage').then((m) => ({ default: m.PublicPricingPage }))
+);
 const FeatureDetailPage = lazy(() =>
   import('./pages/FeatureDetailPage').then((m) => ({ default: m.FeatureDetailPage }))
 );
@@ -210,6 +213,7 @@ export const App: React.FC = () => {
                 />
                 <Route path="/destinations/:slug" element={<DestinationGuidePage />} />
                 <Route path="/how-it-works" element={<HowItWorksPage />} />
+                <Route path="/pricing" element={<PublicPricingPage />} />
                 <Route path="/features/:slug" element={<FeatureDetailPage />} />
                 <Route path="/crm-benefits" element={<CrmBenefitsPage />} />
                 <Route path="/agency-onboarding" element={<AgencyOnboardingPage />} />

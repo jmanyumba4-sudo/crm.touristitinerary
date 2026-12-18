@@ -4,6 +4,7 @@ import { ChevronDown } from 'lucide-react';
 import { LandingHeader } from '../landing/LandingHeader';
 import { LandingFooter } from '../landing/LandingFooter';
 import { LandingIcon } from '../landing/LandingIcons';
+import { HeroGlobe } from '../landing/HeroGlobe';
 import { CrmActionLink } from '../landing/CrmActionLink';
 import { FEATURE_NAV_ITEMS } from '../landing/landingNavigation';
 import { buildLandingJsonLd } from '../landing/seoSchema';
@@ -138,11 +139,11 @@ export const LandingPage: React.FC = () => {
 
   useEffect(() => {
     setPageSeoMeta({
-      title: 'touristitinerary.vercel.app — India Travel CRM App',
+      title: 'Free India Travel agency CRM | touristitinerary',
       description:
-        'Create tour itineraries, hotel & cab quotes, branded PDFs, and GST invoices in 2 minutes on touristitinerary.vercel.app CRM. 30-day free trial.',
+        'Free India travel agency CRM on touristitinerary. Build tour itineraries, send WhatsApp PDF quotes & GST invoices in 2 mins. 30-day free trial.',
       keywords:
-        'touristitinerary.vercel.app, Tourist Itinerary, travel agency CRM India, tour operator CRM, itinerary builder, WhatsApp travel CRM, travel GST invoice software',
+        'Free India travel agency CRM, touristitinerary, touristitinerary.vercel.app, tour itineraries, WhatsApp PDF quotes, GST invoices, Indian tour operator CRM',
     });
   }, []);
 
@@ -173,180 +174,64 @@ export const LandingPage: React.FC = () => {
   }, [location.hash]);
 
   return (
-    <div id="top" className="min-h-screen w-full bg-[#FBF8F3] text-[#10282B]">
+    <div id="top" className="min-h-screen w-full overflow-x-hidden bg-[#FBF8F3] text-[#10282B]">
       <LandingHeader />
 
       <main>
         {/* HERO */}
-        <section className="mx-auto grid max-w-[1200px] grid-cols-1 items-center gap-10 px-5 pb-[72px] pt-10 sm:px-8 sm:pt-14 lg:grid-cols-12 lg:gap-12">
-          <div className="flex flex-col gap-6 lg:col-span-7">
-            <div className="inline-flex w-fit items-center gap-2 rounded-full border border-[#D9D2C5] bg-white px-3.5 py-1.5 text-[13px] font-semibold tracking-[0.02em] text-[#0B6B6A] shadow-[0_1px_2px_rgba(16,40,43,0.04)]">
+        <section className="mx-auto grid max-w-[1200px] grid-cols-1 items-center gap-8 px-4 pb-14 pt-8 sm:px-8 sm:pb-[72px] sm:pt-14 lg:grid-cols-12 lg:gap-12">
+          <div className="flex flex-col gap-5 sm:gap-6 lg:col-span-7">
+            <div className="inline-flex w-fit items-center gap-2 rounded-full border border-[#D9D2C5] bg-white px-3.5 py-1.5 text-[12px] sm:text-[13px] font-semibold tracking-[0.02em] text-[#0B6B6A] shadow-[0_1px_2px_rgba(16,40,43,0.04)]">
               <span className="h-2 w-2 rounded-full bg-[#0B6B6A]" />
-              Built for Indian Tour Operators &amp; DMCs
+              Free India Travel Agency CRM · touristitinerary
             </div>
 
-            <h1 className="font-display text-[26px] font-bold leading-[1.1] tracking-[-0.02em] text-[#10282B] sm:text-[34px] lg:text-[36px] xl:text-[40px]">
-              <span className="block sm:whitespace-nowrap">Build itineraries in 2 minutes.</span>
+            <h1 className="font-display text-[28px] font-bold leading-[1.12] tracking-[-0.02em] text-[#10282B] sm:text-[34px] lg:text-[36px] xl:text-[40px]">
+              <span className="block sm:whitespace-nowrap">Build tour itineraries in 2 mins.</span>
               <span className="block text-[#0B6B6A] sm:whitespace-nowrap">
-                Send quotes on WhatsApp.
+                Send WhatsApp PDF quotes.
               </span>
             </h1>
 
-            <p className="max-w-[560px] text-[18px] leading-[1.6] text-[#3C5256] sm:text-[19px]">
-              One CRM for leads, itineraries, hotel and cab rates, branded PDF quotes and GST
-              invoices. No Excel, no copy-paste, no late replies to the customer.
+            <p className="max-w-[560px] text-[16px] leading-[1.6] text-[#3C5256] sm:text-[19px]">
+              Free India travel agency CRM on touristitinerary for leads, tour itineraries, hotel
+              and cab rates, branded WhatsApp PDF quotes and GST invoices. No Excel, no copy-paste,
+              no late replies to the customer.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3.5">
+            <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3.5">
               <CrmActionLink
                 to="/login?tab=register"
-                className="rounded-[12px] bg-[#0B6B6A] px-7 py-4 text-[16px] font-semibold text-white no-underline shadow-[0_6px_20px_-4px_rgba(11,107,106,0.35)] transition hover:bg-[#08504F] hover:text-white"
+                className="rounded-[12px] bg-[#0B6B6A] px-6 py-3.5 text-center text-[16px] font-semibold text-white no-underline shadow-[0_6px_20px_-4px_rgba(11,107,106,0.35)] transition hover:bg-[#08504F] hover:text-white sm:px-7 sm:py-4"
               >
                 Start 30-day free trial
               </CrmActionLink>
               <a
                 href="#how"
-                className="rounded-[12px] border-2 border-[#10282B] bg-white/60 px-6 py-[14px] text-[16px] font-semibold text-[#10282B] no-underline transition hover:bg-[#E3EFEE]"
+                className="rounded-[12px] border-2 border-[#10282B] bg-white/60 px-6 py-3 text-center text-[16px] font-semibold text-[#10282B] no-underline transition hover:bg-[#E3EFEE] sm:py-[14px]"
               >
                 See how it works
               </a>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[14px] text-[#3C5256]">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-[#3C5256] sm:gap-x-5 sm:text-[14px]">
               <span>30 days full access · ₹0 today</span>
               <span className="text-[#D9D2C5]">•</span>
               <span>Then ₹2,000/mo or ₹6,000/yr</span>
             </div>
           </div>
 
-          {/* Realistic Agency Quote Preview Card */}
+          {/* 3D Animated Brand Globe with Orbiting Airplanes */}
           <div className="lg:col-span-5">
-            <div className="flex flex-col gap-3.5 rounded-[22px] border border-[#22474b] bg-[#10282B] p-4 shadow-[0_28px_60px_-18px_rgba(16,40,43,0.42)] sm:p-5">
-              {/* Top status bar */}
-              <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3 text-[12px] text-[#C9DADB]">
-                <div className="flex items-center gap-2">
-                  <span className="rounded-md bg-white/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-white">
-                    #QT-2026-104
-                  </span>
-                  <span className="font-medium text-[#DCE8E9]">Rohit Sharma</span>
-                </div>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F2A33A]/30 bg-[#1E4A4E] px-2.5 py-0.5 text-[11px] font-semibold text-[#F2A33A]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#27C93F]" />
-                  Ready to send
-                </span>
-              </div>
-
-              {/* Inner A4 Quote Preview Sheet */}
-              <div className="flex flex-col gap-3.5 rounded-[16px] bg-[#FBF8F3] p-4 text-[#10282B] shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] sm:p-[18px]">
-                {/* Agency Logo + Pax */}
-                <div className="flex items-center justify-between gap-2 border-b border-[#E6DFD2] pb-2.5">
-                  <img
-                    src="/images/tourist-itinerary-logo.png"
-                    alt="touristitinerary.vercel.app — Agency logo preview"
-                    width={112}
-                    height={28}
-                    decoding="async"
-                    fetchPriority="high"
-                    className="h-7 w-auto object-contain"
-                  />
-                  <span className="rounded-full bg-[#E3EFEE] px-2.5 py-1 text-[11px] font-semibold text-[#0B6B6A]">
-                    2 Adults · 1 Child
-                  </span>
-                </div>
-
-                {/* Route Header with Thumbnail */}
-                <div className="flex items-center gap-3">
-                  <img
-                    src="/images/destinations/gangtok.jpg"
-                    alt="Sikkim circuit preview"
-                    width={64}
-                    height={48}
-                    decoding="async"
-                    fetchPriority="high"
-                    className="h-12 w-16 shrink-0 rounded-[10px] border border-[#E6DFD2] object-cover shadow-sm"
-                  />
-                  <div className="min-w-0">
-                    <div className="font-display truncate text-[18px] font-bold leading-tight text-[#10282B]">
-                      Gangtok + Pelling + Darjeeling
-                    </div>
-                    <div className="mt-0.5 text-[12px] font-medium text-[#3C5256]">
-                      5 Nights / 6 Days · Bagdogra (IXB)
-                    </div>
-                  </div>
-                </div>
-
-                {/* Balanced 2x2 Itinerary Pills */}
-                <div className="grid grid-cols-2 gap-1.5 text-[12px] font-medium text-[#10282B]">
-                  {[
-                    { day: 'D1', label: 'Arrival & MG Marg' },
-                    { day: 'D2', label: 'Tsomgo Lake' },
-                    { day: 'D3', label: 'Pelling Skywalk' },
-                    { day: 'D5', label: 'Tiger Hill Sunrise' },
-                  ].map((item) => (
-                    <div
-                      key={item.day}
-                      className="flex items-center gap-1.5 rounded-[8px] border border-[#cde0de] bg-[#E3EFEE]/75 px-2.5 py-1.5"
-                    >
-                      <span className="font-display text-[11px] font-bold text-[#0B6B6A]">
-                        {item.day}
-                      </span>
-                      <span className="truncate text-[#10282B]">{item.label}</span>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Recessed Itemized Pricing Box */}
-                <div className="overflow-hidden rounded-[12px] border border-[#E6DFD2] bg-white">
-                  <div className="divide-y divide-[#EFE9DD] px-3.5 text-[13px]">
-                    <div className="flex items-center justify-between py-2 text-[#3C5256]">
-                      <span>Deluxe Hotels (5N · MAP)</span>
-                      <span className="font-semibold tabular-nums text-[#10282B]">₹16,000</span>
-                    </div>
-                    <div className="flex items-center justify-between py-2 text-[#3C5256]">
-                      <span>Innova Crysta (6 Days)</span>
-                      <span className="font-semibold tabular-nums text-[#10282B]">₹18,000</span>
-                    </div>
-                    <div className="flex items-center justify-between py-2 text-[#3C5256]">
-                      <span>Agency Margin &amp; Discount</span>
-                      <span className="font-semibold tabular-nums text-[#0B6B6A]">+ ₹4,100</span>
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between border-t border-[#E6DFD2] bg-[#F7F3EB] px-3.5 py-2.5">
-                    <div>
-                      <div className="text-[13px] font-bold text-[#10282B]">Total Package</div>
-                      <div className="text-[11px] text-[#5B7074]">All taxes &amp; transfers incl.</div>
-                    </div>
-                    <span className="font-display text-[20px] font-bold tabular-nums text-[#0B6B6A]">
-                      ₹38,100
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <Link
-                  to="/features/lead-tracker"
-                  className="inline-flex items-center justify-center gap-2 rounded-[11px] bg-[#F2A33A] px-4 py-3 text-[14px] font-bold text-[#10282B] no-underline shadow-[0_8px_20px_-6px_rgba(242,163,58,0.45)] transition hover:bg-[#f5b052]"
-                >
-                  <LandingIcon slug="chat" size={16} stroke="#10282B" />
-                  <span>Send on WhatsApp</span>
-                </Link>
-                <Link
-                  to="/features/pdf-quotes"
-                  className="inline-flex items-center justify-center gap-2 rounded-[11px] border border-white/15 bg-[#1E4A4E] px-4 py-3 text-[14px] font-semibold text-white no-underline transition hover:bg-[#275c61] hover:text-white"
-                >
-                  <LandingIcon slug="pdf-quotes" size={16} stroke="#FFFFFF" />
-                  <span>Download A4 PDF</span>
-                </Link>
-              </div>
-            </div>
+            <HeroGlobe />
           </div>
         </section>
 
         {/* WHO IS IT FOR */}
         <section className="mx-auto flex max-w-[1200px] flex-col gap-6 px-5 pb-[72px] sm:px-8">
-          <h2 className="font-display text-[32px] font-bold leading-[1.15]">Who is it for?</h2>
+          <h2 className="font-display text-[32px] font-bold leading-[1.15]">
+            Who is this India travel agency CRM for?
+          </h2>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {[
               {
@@ -417,7 +302,7 @@ export const LandingPage: React.FC = () => {
           <div className="mx-auto flex max-w-[1200px] flex-col gap-8">
             <div className="flex max-w-[760px] flex-col gap-2.5">
               <h2 className="font-display text-[32px] font-bold leading-[1.1] sm:text-[40px]">
-                A day with Tourist Itinerary CRM
+                A day with touristitinerary travel agency CRM
               </h2>
               <p className="text-[18px] leading-[1.55] text-[#3C5256]">
                 This is how one customer inquiry moves through the system, from the first message to
@@ -1122,7 +1007,7 @@ export const LandingPage: React.FC = () => {
         {/* COMPARISON */}
         <section className="mx-auto flex max-w-[1200px] flex-col gap-7 px-5 pb-20 sm:px-8">
           <h2 className="font-display text-[32px] font-bold leading-[1.1] sm:text-[40px]">
-            Why is it better than Excel and WhatsApp?
+            Why touristitinerary CRM beats Excel and WhatsApp PDF quotes
           </h2>
           <div className="overflow-x-auto rounded-[14px] border border-[#E6DFD2] shadow-[0_1px_3px_rgba(16,40,43,0.04)]">
             <table className="w-full min-w-[640px] border-collapse bg-white text-[16px]">
@@ -1200,7 +1085,7 @@ export const LandingPage: React.FC = () => {
                 Transparent pricing
               </span>
               <h2 className="font-display text-[32px] font-bold leading-[1.1] sm:text-[40px]">
-                Simple pricing. Try before you pay.
+                Transparent CRM pricing. Try free before you pay.
               </h2>
             </div>
             <p className="max-w-[380px] text-[15px] leading-[1.55] text-[#3C5256]">
@@ -1343,9 +1228,17 @@ export const LandingPage: React.FC = () => {
               Every plan includes your <strong>30-day free trial</strong>, custom agency logo, and
               full Excel/CSV data export.
             </span>
-            <Link to="/contact" className="font-semibold text-[#0B6B6A] no-underline hover:underline">
-              Questions? Contact us →
-            </Link>
+            <div className="flex flex-wrap items-center gap-4">
+              <Link
+                to="/pricing"
+                className="font-semibold text-[#0B6B6A] no-underline hover:underline"
+              >
+                Compare all pricing plans →
+              </Link>
+              <Link to="/contact" className="font-semibold text-[#0B6B6A] no-underline hover:underline">
+                Questions? Contact us →
+              </Link>
+            </div>
           </div>
         </section>
 
@@ -1382,13 +1275,13 @@ export const LandingPage: React.FC = () => {
           })}
         </section>
 
-        {/* FOUNDER CALLOUT WITH REAL PHOTO */}
-        <section className="mx-auto max-w-[1200px] px-5 pb-[72px] sm:px-8">
+        {/* FOUNDER, AUTHORITY & VERIFICATION SIGNALS */}
+        <section className="mx-auto flex max-w-[1200px] flex-col gap-6 px-5 pb-[72px] sm:px-8">
           <div className="flex flex-wrap items-center justify-between gap-6 rounded-[20px] border border-[#cbe0de] bg-[#E3EFEE] p-7 sm:p-8">
             <div className="flex flex-[1_1_460px] items-center gap-5">
               <img
                 src="/images/founder-tafazzul-aman.jpg"
-                alt="Tafazzul Aman — Founder of touristitinerary.vercel.app"
+                alt="Tafazzul Aman — Founder of touristitinerary"
                 width={96}
                 height={96}
                 loading="lazy"
@@ -1397,13 +1290,13 @@ export const LandingPage: React.FC = () => {
               />
               <div className="flex flex-col gap-1.5">
                 <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#0B6B6A]">
-                  Meet the Founder · Tafazzul Aman
+                  Founder &amp; Product Architect · Tafazzul Aman
                 </span>
                 <h2 className="font-display text-[22px] font-bold sm:text-[26px]">
-                  Built by a founder who wants travel agencies to win
+                  Verified architecture built for Indian travel agencies
                 </h2>
                 <p className="text-[16px] leading-[1.55] text-[#3C5256]">
-                  Read why touristitinerary.vercel.app exists and how we keep pricing fair for every agency.
+                  Every touristitinerary workspace includes transparent billing, real founder accountability, and documented agency data safeguards.
                 </p>
               </div>
             </div>
@@ -1413,6 +1306,58 @@ export const LandingPage: React.FC = () => {
             >
               Meet the founder
             </Link>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              {
+                label: 'Identity Verification',
+                title: 'Email & Mobile OTP Check',
+                desc: 'Agencies verify genuine Gmail & phone details via supportitinerary@gmail.com before CRM activation.',
+                linkTo: '/how-it-works',
+                linkLabel: 'See onboarding flow',
+              },
+              {
+                label: 'Data Ownership',
+                title: 'Client-Owned Google Drive',
+                desc: 'Leads, hotel rates, and itineraries stay synced inside your own agency Google Drive with full CSV export.',
+                linkTo: '/privacy-policy',
+                linkLabel: 'Read privacy policy',
+              },
+              {
+                label: 'Zero PDF Retention',
+                title: 'Browser-Side A4 PDF & GST',
+                desc: 'Tour itinerary PDFs and CGST/SGST/IGST tax invoices render locally inside your browser without server retention.',
+                linkTo: '/terms-and-conditions',
+                linkLabel: 'Terms & refund policy',
+              },
+              {
+                label: 'Direct Support',
+                title: 'Transparent INR Billing',
+                desc: '30-day ₹0 free trial, ₹6,000/yr or ₹2,000/mo pricing with direct email support at supportitinerary@gmail.com.',
+                linkTo: '/pricing',
+                linkLabel: 'View full pricing',
+              },
+            ].map((trust) => (
+              <div
+                key={trust.title}
+                className="flex flex-col justify-between gap-3 rounded-[16px] border border-[#E6DFD2] bg-white p-5"
+              >
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#0B6B6A]">
+                    {trust.label}
+                  </span>
+                  <h3 className="font-display text-[17px] font-bold text-[#10282B]">{trust.title}</h3>
+                  <p className="text-[14px] leading-[1.55] text-[#3C5256]">{trust.desc}</p>
+                </div>
+                <Link
+                  to={trust.linkTo}
+                  className="text-[13px] font-semibold text-[#0B6B6A] no-underline hover:underline"
+                >
+                  {trust.linkLabel} →
+                </Link>
+              </div>
+            ))}
           </div>
         </section>
 

@@ -25,12 +25,21 @@ export function buildLandingJsonLd(): Record<string, unknown> {
         slogan: 'Discover More. Travel Better.',
         alternateName: ['Tourist Itinerary', 'Tourist Itinerary CRM'],
         url: `${origin}/`,
+        sameAs: [
+          'https://crm-touristitinerary.vercel.app',
+          `${origin}/founder`,
+          `${origin}/pricing`,
+        ],
         logo: `${origin}/images/tourist-itinerary-logo.png`,
         email: 'supportitinerary@gmail.com',
         founder: {
           '@type': 'Person',
           name: 'Tafazzul Aman',
+          jobTitle: 'Founder & Product Architect',
+          url: `${origin}/founder`,
         },
+        publishingPrinciples: `${origin}/privacy-policy`,
+        termsOfService: `${origin}/terms-and-conditions`,
         contactPoint: {
           '@type': 'ContactPoint',
           contactType: 'customer support',

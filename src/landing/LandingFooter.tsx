@@ -38,7 +38,7 @@ export const LandingFooter: React.FC = () => {
               How it works
             </Link>
             <Link
-              to="/#pricing"
+              to="/pricing"
               className="text-[14px] text-[#C9DADB] no-underline hover:text-white"
             >
               Pricing
