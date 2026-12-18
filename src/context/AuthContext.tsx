@@ -33,12 +33,23 @@ function syncBundledBranding(branding?: Partial<AgencyBranding> | null): void {
   }
 }
 
+export type LoginAttemptResult =
+  | { status: 'authenticated'; user: AuthUser }
+  | {
+      status: 'requires_email_auth';
+      email: string;
+      companyName: string;
+      emailSent: boolean;
+      message?: string;
+    };
+
 interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
   needsSetup: boolean;
   refreshSession: () => Promise<void>;
-  login: (email: string, password: string) => Promise<AuthUser>;
+  login: (email: string, password: string) => Promise<LoginAttemptResult>;
+  verifyLoginOtp: (email: string, code: string) => Promise<AuthUser>;
   setupAdmin: (payload: { fullName: string; email: string; phone: string; password: string }) => Promise<AuthUser>;
   setAuthenticatedSession: (user: AuthUser, csrfToken: string) => void;
   logout: () => Promise<void>;
@@ -197,25 +208,71 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     refreshSession(false);
   }, [refreshSession]);
 
-  const login = useCallback(async (email: string, password: string): Promise<AuthUser> => {
-    const res = await apiRequest<{
-      user: AuthUser;
-      csrfToken: string;
-      branding?: Partial<AgencyBranding>;
-    }>('/api/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ email, password }),
-    });
-    const normalizedUser = enrichUserSlug(res.user);
-    if (res.branding) syncBundledBranding(res.branding);
-    setUser(normalizedUser);
-    writeCachedAuthUser(normalizedUser);
-    setCsrfToken(res.csrfToken);
-    setNeedsSetup(false);
-    writeCachedNeedsSetup(false);
-    prewarmWorkspace(normalizedUser);
-    return normalizedUser;
-  }, []);
+  const completeUserLogin = useCallback(
+    (res: { user: AuthUser; csrfToken: string; branding?: Partial<AgencyBranding> }): AuthUser => {
+      const normalizedUser = enrichUserSlug(res.user);
+      if (res.branding) syncBundledBranding(res.branding);
+      setUser(normalizedUser);
+      writeCachedAuthUser(normalizedUser);
+      setCsrfToken(res.csrfToken);
+      setNeedsSetup(false);
+      writeCachedNeedsSetup(false);
+      prewarmWorkspace(normalizedUser);
+      return normalizedUser;
+    },
+    []
+  );
+
+  const login = useCallback(
+    async (email: string, password: string): Promise<LoginAttemptResult> => {
+      const res = await apiRequest<{
+        requiresEmailAuth?: boolean;
+        email?: string;
+        companyName?: string;
+        emailSent?: boolean;
+        message?: string;
+        user?: AuthUser;
+        csrfToken?: string;
+        branding?: Partial<AgencyBranding>;
+      }>('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email, password }),
+      });
+
+      if (res.requiresEmailAuth || !res.user || !res.csrfToken) {
+        return {
+          status: 'requires_email_auth',
+          email: res.email || email,
+          companyName: res.companyName || 'Super Travel Agency',
+          emailSent: Boolean(res.emailSent),
+          message: res.message,
+        };
+      }
+
+      const authenticatedUser = completeUserLogin({
+        user: res.user,
+        csrfToken: res.csrfToken,
+        branding: res.branding,
+      });
+      return { status: 'authenticated', user: authenticatedUser };
+    },
+    [completeUserLogin]
+  );
+
+  const verifyLoginOtp = useCallback(
+    async (email: string, code: string): Promise<AuthUser> => {
+      const res = await apiRequest<{
+        user: AuthUser;
+        csrfToken: string;
+        branding?: Partial<AgencyBranding>;
+      }>('/api/auth/verify-login-otp', {
+        method: 'POST',
+        body: JSON.stringify({ email, code }),
+      });
+      return completeUserLogin(res);
+    },
+    [completeUserLogin]
+  );
 
   const setupAdmin = useCallback(
     async (payload: { fullName: string; email: string; phone: string; password: string }): Promise<AuthUser> => {
@@ -277,6 +334,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         needsSetup,
         refreshSession: () => refreshSession(true),
         login,
+        verifyLoginOtp,
         setupAdmin,
         setAuthenticatedSession,
         logout,

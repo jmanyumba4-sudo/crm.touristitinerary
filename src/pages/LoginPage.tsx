@@ -19,12 +19,19 @@ import {
 import { ApiError, apiRequest, warmGasBackend } from '../lib/api';
 import { getCrmBasePath, toAgencySlug } from '../lib/agencySlug';
 import { validateGenuineEmailClient } from '../lib/emailValidation';
+import { validateGenuinePhoneClient } from '../lib/phoneValidation';
 import { preloadAllCrmBundles } from '../lib/preloadCrm';
 import { useAuth } from '../context/AuthContext';
 import { useBranding } from '../context/BrandingContext';
 import { useToast } from '../context/ToastContext';
 
-type AuthMode = 'login' | 'register_company' | 'verify_otp' | 'pending_approval' | 'forgot_password';
+type AuthMode =
+  | 'login'
+  | 'login_verify_otp'
+  | 'register_company'
+  | 'verify_otp'
+  | 'pending_approval'
+  | 'forgot_password';
 
 interface PendingOtpState {
   companyId: string;
@@ -35,11 +42,16 @@ interface PendingOtpState {
   phoneSent?: boolean;
 }
 
+interface PendingLoginAuthState {
+  email: string;
+  companyName: string;
+}
+
 export const LoginPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const initialTab = searchParams.get('tab') === 'register' ? 'register_company' : 'login';
 
-  const { needsSetup, login, setupAdmin } = useAuth();
+  const { needsSetup, login, verifyLoginOtp, setupAdmin } = useAuth();
   const { branding } = useBranding();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -78,6 +90,8 @@ export const LoginPage: React.FC = () => {
 
   // OTP Verification & Pending Approval fields
   const [pendingOtp, setPendingOtp] = useState<PendingOtpState | null>(null);
+  const [pendingLoginAuth, setPendingLoginAuth] = useState<PendingLoginAuthState | null>(null);
+  const [loginOtpCode, setLoginOtpCode] = useState('');
   const [pendingCompanyName, setPendingCompanyName] = useState('');
   const [emailOtp, setEmailOtp] = useState('');
   const [phoneOtp, setPhoneOtp] = useState('');
@@ -104,6 +118,14 @@ export const LoginPage: React.FC = () => {
     setSubmitting(true);
     try {
       if (needsSetup) {
+        if (phone.trim()) {
+          const phoneErr = validateGenuinePhoneClient(phone, 'Mobile number');
+          if (phoneErr) {
+            setError(phoneErr);
+            setSubmitting(false);
+            return;
+          }
+        }
         if (password !== confirmPassword) {
           setError('Passwords do not match.');
           setSubmitting(false);
@@ -113,9 +135,20 @@ export const LoginPage: React.FC = () => {
         showToast('Agency Admin account created! Welcome to Super Travel Agency CRM.');
         navigate(getCrmBasePath(createdAdmin), { replace: true });
       } else {
-        const loggedInUser = await login(email, password);
-        showToast(`Welcome to ${loggedInUser.company_name || 'Super Travel Agency'} CRM!`);
-        navigate(getCrmBasePath(loggedInUser), { replace: true });
+        const result = await login(email, password);
+        if (result.status === 'requires_email_auth') {
+          setPendingLoginAuth({
+            email: result.email,
+            companyName: result.companyName,
+          });
+          setLoginOtpCode('');
+          setMode('login_verify_otp');
+          showToast(`Authentication code sent to ${result.email}. Verify email to sign in.`);
+        } else {
+          const loggedInUser = result.user;
+          showToast(`Welcome to ${loggedInUser.company_name || 'Super Travel Agency'} CRM!`);
+          navigate(getCrmBasePath(loggedInUser), { replace: true });
+        }
       }
     } catch (err) {
       if (err instanceof ApiError && err.status === 403 && err.data.pendingAdminApproval) {
@@ -152,6 +185,18 @@ export const LoginPage: React.FC = () => {
       setError(emailErr);
       return;
     }
+    const phoneErr = validateGenuinePhoneClient(phone, 'Mobile number');
+    if (phoneErr) {
+      setError(phoneErr);
+      return;
+    }
+    if (whatsapp.trim()) {
+      const waErr = validateGenuinePhoneClient(whatsapp, 'WhatsApp number');
+      if (waErr) {
+        setError(waErr);
+        return;
+      }
+    }
     if (password !== confirmPassword) {
       setError('Passwords do not match.');
       return;
@@ -184,6 +229,39 @@ export const LoginPage: React.FC = () => {
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Company registration failed.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleVerifyLoginOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pendingLoginAuth) return;
+    setError('');
+    setSubmitting(true);
+    try {
+      const loggedInUser = await verifyLoginOtp(pendingLoginAuth.email, loginOtpCode.trim());
+      showToast(`Email verified! Welcome to ${loggedInUser.company_name || 'Super Travel Agency'} CRM!`);
+      navigate(getCrmBasePath(loggedInUser), { replace: true });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Email authentication failed.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleResendLoginOtp = async () => {
+    if (!pendingLoginAuth) return;
+    setError('');
+    setSubmitting(true);
+    try {
+      await apiRequest('/api/auth/resend-login-otp', {
+        method: 'POST',
+        body: JSON.stringify({ email: pendingLoginAuth.email }),
+      });
+      showToast(`Fresh 6-digit login code sent to ${pendingLoginAuth.email}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not resend login authentication code.');
     } finally {
       setSubmitting(false);
     }
@@ -723,6 +801,70 @@ export const LoginPage: React.FC = () => {
             >
               {submitting ? 'Submitting Registration...' : 'Register Business & Verify OTP'}
             </button>
+          </form>
+        )}
+
+        {/* SCREEN 1B: Mandatory Email Authentication Before Login */}
+        {!needsSetup && mode === 'login_verify_otp' && pendingLoginAuth && (
+          <form onSubmit={handleVerifyLoginOtp} className="space-y-4">
+            <div className="rounded-xl bg-teal-50 border border-teal-200 p-3.5 text-xs text-teal-900 space-y-1">
+              <p className="font-bold flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-teal-700" /> Authenticate Email Before Sign-In
+              </p>
+              <p>
+                A 6-digit login verification code was sent from{' '}
+                <strong>supportitinerary@gmail.com</strong> to{' '}
+                <strong>{pendingLoginAuth.email}</strong>. Fake or temporary emails cannot enter.
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Email Authentication Code (6 digits) *
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                required
+                autoFocus
+                value={loginOtpCode}
+                onChange={(e) => setLoginOtpCode(e.target.value.replace(/\D/g, ''))}
+                placeholder="Enter 6-digit code from inbox"
+                className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-center font-mono text-base tracking-widest"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full rounded-xl py-2.5 px-4 text-sm font-semibold text-white shadow-sm disabled:opacity-60"
+              style={{ backgroundColor: branding.primary_color || '#0f766e' }}
+            >
+              {submitting ? 'Authenticating Email...' : 'Verify Email & Sign In'}
+            </button>
+
+            <div className="flex items-center justify-between text-xs pt-1">
+              <button
+                type="button"
+                onClick={handleResendLoginOtp}
+                disabled={submitting}
+                className="inline-flex items-center gap-1 font-semibold text-teal-700 hover:underline"
+              >
+                <RefreshCw className="w-3.5 h-3.5" /> Resend Email Code
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('login');
+                  setLoginOtpCode('');
+                  setError('');
+                }}
+                className="font-semibold text-slate-500 hover:text-slate-800"
+              >
+                Back to Sign In
+              </button>
+            </div>
           </form>
         )}
 
