@@ -17,7 +17,7 @@ export interface FeaturePageSpec {
 export const FEATURE_PAGES: Record<FeatureSlug, FeaturePageSpec> = {
   'lead-tracker': {
     slug: 'lead-tracker',
-    pageTitle: 'Lead tracker — Super Travel CRM',
+    pageTitle: 'Lead Tracker — touristitinerary.vercel.app',
     label: 'Lead tracker',
     headline: 'Never lose an inquiry again.',
     subheadline:
@@ -79,7 +79,7 @@ export const FEATURE_PAGES: Record<FeatureSlug, FeaturePageSpec> = {
   },
   'itinerary-builder': {
     slug: 'itinerary-builder',
-    pageTitle: 'Itinerary builder — Super Travel CRM',
+    pageTitle: 'Itinerary Builder — touristitinerary.vercel.app',
     label: 'Itinerary builder',
     headline: 'Build a trip once. Use it again and again.',
     subheadline: 'Create day-by-day plans, save them, and change them for each customer in minutes.',
@@ -139,7 +139,7 @@ export const FEATURE_PAGES: Record<FeatureSlug, FeaturePageSpec> = {
   },
   'pricing-engine': {
     slug: 'pricing-engine',
-    pageTitle: 'Auto pricing engine — Super Travel CRM',
+    pageTitle: 'Auto Pricing — touristitinerary.vercel.app',
     label: 'Auto pricing engine',
     headline: 'Exact prices, without the calculator.',
     subheadline: 'Add your hotel and cab rates once. The CRM does the math for every quote.',
@@ -200,7 +200,7 @@ export const FEATURE_PAGES: Record<FeatureSlug, FeaturePageSpec> = {
   },
   'pdf-quotes': {
     slug: 'pdf-quotes',
-    pageTitle: '24+ branded PDF templates — Super Travel CRM',
+    pageTitle: '24+ PDF Quotes — touristitinerary.vercel.app',
     label: '24+ branded PDF templates',
     headline: 'Quotes that look like a big brand.',
     subheadline: 'Choose from 24+ branded A4 PDF styles, with your logo and details on every page.',
@@ -260,7 +260,7 @@ export const FEATURE_PAGES: Record<FeatureSlug, FeaturePageSpec> = {
   },
   'revenue-gst': {
     slug: 'revenue-gst',
-    pageTitle: 'Revenue, incentives and GST — Super Travel CRM',
+    pageTitle: 'Revenue & GST — touristitinerary.vercel.app',
     label: 'Revenue, incentives and GST',
     headline: 'Know your numbers. Pay your staff fairly.',
     subheadline:
@@ -321,7 +321,7 @@ export const FEATURE_PAGES: Record<FeatureSlug, FeaturePageSpec> = {
   },
   confirmations: {
     slug: 'confirmations',
-    pageTitle: 'Hotel and driver confirmations — Super Travel CRM',
+    pageTitle: 'Hotel & Cab Dispatch — touristitinerary.vercel.app',
     label: 'Hotel and driver confirmations',
     headline: 'Everyone knows the plan before the trip.',
     subheadline: 'Send dated confirmations to hotels and drivers in a few clicks.',
@@ -381,7 +381,7 @@ export const FEATURE_PAGES: Record<FeatureSlug, FeaturePageSpec> = {
   },
   destinations: {
     slug: 'destinations',
-    pageTitle: 'Destination database — Super Travel CRM',
+    pageTitle: 'Destination Catalog — touristitinerary.vercel.app',
     label: 'Destination database',
     headline: 'All your places, hotels and sightseeing in one place.',
     subheadline:
@@ -442,7 +442,7 @@ export const FEATURE_PAGES: Record<FeatureSlug, FeaturePageSpec> = {
   },
   'branding-staff': {
     slug: 'branding-staff',
-    pageTitle: 'Agency branding and staff — Super Travel CRM',
+    pageTitle: 'Branding & Staff — touristitinerary.vercel.app',
     label: 'Agency branding and staff',
     headline: 'Your agency, your brand, your team.',
     subheadline: 'Add your logo and agency details, invite staff, and control who sees what.',

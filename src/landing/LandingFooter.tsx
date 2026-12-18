@@ -11,7 +11,7 @@ export const LandingFooter: React.FC = () => {
           <div className="flex flex-col items-start gap-3">
             <SuperTravelLogo height={40} variant="dark" />
             <p className="max-w-[260px] text-[14px] leading-[1.6] text-[#C9DADB]">
-              Super Tourist Place &amp; Super Travel Agency CRM. Build itineraries, send branded
+              touristitinerary.vercel.app — India Travel Agency CRM. Build itineraries, send branded
               quotes and track your business in one place.
             </p>
           </div>
@@ -104,13 +104,13 @@ export const LandingFooter: React.FC = () => {
               Plan Activation &amp; Support
             </Link>
             <span className="text-[14px] text-[#C9DADB]">
-              Super Tourist Place &middot; India
+              touristitinerary.vercel.app &middot; India
             </span>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#3B6064] pt-5 text-[14px] text-[#C9DADB]">
-          <span>&copy; 2026 Super Tourist Place &mdash; Super Travel Agency CRM. All rights reserved.</span>
+          <span>&copy; 2026 touristitinerary.vercel.app &mdash; Tourist Itinerary CRM. All rights reserved.</span>
           <span>Founder: Tafazzul Aman</span>
         </div>
       </div>

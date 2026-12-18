@@ -8,11 +8,11 @@ export const PrivacyPolicyPage: React.FC = () => {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
     setPageSeoMeta({
-      title: 'Privacy Policy — Super Travel CRM',
+      title: 'Privacy Policy — touristitinerary.vercel.app',
       description:
-        'Your customer list is your business. This page explains in simple words what Super Travel Agency CRM collects and how we protect it.',
+        'Read how touristitinerary.vercel.app protects agency leads, hotel rates, and client data with Google Drive ownership and zero data sharing.',
       keywords:
-        'Super Travel CRM privacy policy, Super Tourist Place privacy, travel CRM Google Drive security',
+        'touristitinerary.vercel.app privacy policy, travel CRM Google Drive security',
     });
   }, []);
 

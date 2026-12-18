@@ -20,7 +20,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = () => {
         <Link
           to="/"
           className="shrink-0 no-underline focus:outline-none"
-          aria-label="Super Tourist Place — Super Travel CRM Home"
+          aria-label="touristitinerary.vercel.app — Travel Agency CRM Home"
         >
           <SuperTravelLogo height={44} variant="light" />
         </Link>

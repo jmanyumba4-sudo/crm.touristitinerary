@@ -9,6 +9,8 @@ export function buildLandingJsonLd(): Record<string, unknown> {
       ? window.location.origin
       : 'https://touristitinerary.vercel.app';
 
+  const brandName = 'touristitinerary.vercel.app';
+
   const allPlaces = DESTINATIONS_CATALOG.flatMap((circuit) =>
     circuit.keyPlaces.slice(0, 4).map((place) => `${place} (${circuit.stateOrArea})`)
   );
@@ -19,33 +21,44 @@ export function buildLandingJsonLd(): Record<string, unknown> {
       {
         '@type': 'Organization',
         '@id': `${origin}/#organization`,
-        name: 'Super Tourist Place',
+        name: brandName,
         slogan: 'Discover More. Travel Better.',
-        alternateName: 'Super Travel Agency CRM',
-        url: origin,
+        alternateName: ['Tourist Itinerary', 'Tourist Itinerary CRM'],
+        url: `${origin}/`,
         logo: `${origin}/images/tourist-itinerary-logo.png`,
+        email: 'supportitinerary@gmail.com',
         founder: {
           '@type': 'Person',
           name: 'Tafazzul Aman',
         },
+        contactPoint: {
+          '@type': 'ContactPoint',
+          contactType: 'customer support',
+          email: 'supportitinerary@gmail.com',
+          areaServed: 'IN',
+          availableLanguage: ['English', 'Hindi'],
+        },
         areaServed: { '@type': 'Country', name: 'India' },
         description:
-          'Pan-India travel destination showcase and automated tour agency quotation CRM covering Sikkim, Darjeeling, Kashmir, Ladakh, Himachal Pradesh, Meghalaya, Arunachal Pradesh, Rajasthan, Goa, Kerala, Tamil Nadu, Andaman, and all domestic Indian circuits.',
+          'All-India travel agency CRM and tour itinerary platform on touristitinerary.vercel.app covering Sikkim, Darjeeling, Kashmir, Ladakh, Himachal, Uttarakhand, Rajasthan, Goa, Kerala, Meghalaya & Islands.',
       },
       {
         '@type': 'WebSite',
         '@id': `${origin}/#website`,
-        url: origin,
-        name: 'Super Tourist Place',
+        url: `${origin}/`,
+        name: brandName,
+        alternateName: 'Tourist Itinerary',
         publisher: { '@id': `${origin}/#organization` },
         inLanguage: 'en-IN',
       },
       {
         '@type': 'SoftwareApplication',
-        name: 'Super Travel Agency CRM',
+        '@id': `${origin}/#software`,
+        name: `${brandName} CRM`,
+        alternateName: 'Tourist Itinerary CRM',
         applicationCategory: 'BusinessApplication',
         operatingSystem: 'Web Browser, Chrome, Windows, macOS, Android, iOS (PWA)',
-        url: `${origin}/supertravelagency`,
+        url: `${origin}/`,
         author: { '@id': `${origin}/#organization` },
         offers: [
           {
@@ -54,7 +67,7 @@ export function buildLandingJsonLd(): Record<string, unknown> {
             price: '0',
             priceCurrency: 'INR',
             description:
-              '30-day full-access free trial with OTP verification, branded A4 PDFs, all Indian destinations, and Google Drive client storage.',
+              '30-day full-access free trial with branded A4 PDFs, all Indian destinations, and Google Drive storage.',
           },
           {
             '@type': 'Offer',
@@ -76,17 +89,33 @@ export function buildLandingJsonLd(): Record<string, unknown> {
           'Browser-side Branded A4 PDF Quotation Generator with Edit Support',
           'Pan-India Destination, Hotel, and Vehicle Master Database',
           'Day-wise Customizable Tour Itinerary Builder',
-          'OTP-verified Company Registration & Platform Admin Approval',
+          'OTP-verified Company Registration & Admin Approval',
           'Company-owned Google Drive Client Backup & Excel/CSV Export',
         ],
       },
       {
-        '@type': 'TravelAgency',
-        name: 'Super Tourist Place — Pan-India Network',
-        url: origin,
+        '@type': ['TravelAgency', 'LocalBusiness'],
+        '@id': `${origin}/#localbusiness`,
+        name: brandName,
+        alternateName: 'Tourist Itinerary',
+        url: `${origin}/`,
+        image: `${origin}/images/destinations/gangtok.jpg`,
         logo: `${origin}/images/tourist-itinerary-logo.png`,
+        email: 'supportitinerary@gmail.com',
+        priceRange: '₹0 - ₹6,000',
         founder: { '@type': 'Person', name: 'Tafazzul Aman' },
+        address: {
+          '@type': 'PostalAddress',
+          addressCountry: 'IN',
+        },
+        openingHoursSpecification: {
+          '@type': 'OpeningHoursSpecification',
+          dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+          opens: '09:00',
+          closes: '20:00',
+        },
         areaServed: [
+          'India',
           'Sikkim',
           'Darjeeling',
           'Kashmir',
@@ -112,7 +141,7 @@ export function buildLandingJsonLd(): Record<string, unknown> {
       },
       {
         '@type': 'ItemList',
-        name: 'All-India Tour Circuits Featured on Super Tourist Place',
+        name: 'All-India Tour Circuits Featured on touristitinerary.vercel.app',
         numberOfItems: DESTINATIONS_CATALOG.length,
         itemListElement: DESTINATIONS_CATALOG.map((circuit, index) => ({
           '@type': 'ListItem',

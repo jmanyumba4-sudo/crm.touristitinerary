@@ -32,11 +32,11 @@ export const FounderPage: React.FC = () => {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
     setPageSeoMeta({
-      title: 'Founder — Super Travel CRM | Tafazzul Aman',
+      title: 'Founder Tafazzul Aman — touristitinerary.vercel.app',
       description:
-        'Meet Tafazzul Aman, Founder of Super Tourist Place and Super Travel Agency CRM — built to give Indian travel agencies simple, fast, fair-priced software.',
+        'Meet Tafazzul Aman, founder of touristitinerary.vercel.app, built to help Indian travel agencies send quotes faster and grow tour bookings.',
       keywords:
-        'Tafazzul Aman, Super Travel CRM founder, Super Tourist Place founder, travel agency CRM India',
+        'Tafazzul Aman, touristitinerary.vercel.app founder, travel agency CRM India',
     });
   }, []);
 
@@ -51,7 +51,10 @@ export const FounderPage: React.FC = () => {
             <div className="aspect-[4/5] w-full overflow-hidden rounded-[20px] bg-[#E3EFEE]">
               <img
                 src="/images/founder-tafazzul-aman.jpg"
-                alt="Tafazzul Aman — Founder of Super Travel Agency CRM"
+                alt="Tafazzul Aman — Founder of touristitinerary.vercel.app"
+                width={420}
+                height={525}
+                fetchPriority="high"
                 className="h-full w-full object-cover object-top"
                 decoding="async"
               />
@@ -66,7 +69,7 @@ export const FounderPage: React.FC = () => {
               Tafazzul Aman
             </h1>
             <p className="text-[18px] leading-[1.55] text-[#3C5256] sm:text-[20px]">
-              Founder of Super Tourist Place &amp; Super Travel Agency CRM — built for Indian tour
+              Founder of touristitinerary.vercel.app (Tourist Itinerary) — built for Indian tour
               operators and DMCs.
             </p>
             <p className="text-[17px] leading-[1.65] text-[#3C5256] sm:text-[18px]">

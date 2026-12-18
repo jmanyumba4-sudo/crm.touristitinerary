@@ -8,11 +8,11 @@ export const TermsConditionsPage: React.FC = () => {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
     setPageSeoMeta({
-      title: 'Terms and Conditions — Super Travel CRM',
+      title: 'Terms & Conditions — touristitinerary.vercel.app',
       description:
-        'Simple terms and conditions for Super Travel Agency CRM covering the 30-day free trial, Monthly (₹2,000) and Yearly (₹6,000) plans, data ownership, and fair usage.',
+        'Read terms, 30-day free trial details, ₹2,000/month and ₹6,000/year plan billing, and data ownership rules on touristitinerary.vercel.app.',
       keywords:
-        'Super Travel CRM terms and conditions, refund policy, ₹2000 monthly ₹6000 yearly CRM plan',
+        'touristitinerary.vercel.app terms, refund policy, ₹2000 monthly ₹6000 yearly CRM plan',
     });
   }, []);
 

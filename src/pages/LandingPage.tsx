@@ -138,23 +138,26 @@ export const LandingPage: React.FC = () => {
 
   useEffect(() => {
     setPageSeoMeta({
-      title: 'Super Tourist Place — Super Travel CRM | Itineraries, WhatsApp & PDF Quotes',
+      title: 'touristitinerary.vercel.app — India Travel CRM App',
       description:
-        'One CRM for Indian tour operators and DMCs: leads, saved itineraries, hotel & cab rates, 24+ branded A4 PDF quotes on WhatsApp, staff incentives, and GST invoices. 30-day free trial, then ₹6,000/year.',
+        'Create tour itineraries, hotel & cab quotes, branded PDFs, and GST invoices in 2 minutes on touristitinerary.vercel.app CRM. 30-day free trial.',
       keywords:
-        'Super Tourist Place, Super Travel CRM, travel agency CRM India, tour operator CRM, itinerary builder, WhatsApp travel CRM, 24 PDF templates, travel GST invoice software',
+        'touristitinerary.vercel.app, Tourist Itinerary, travel agency CRM India, tour operator CRM, itinerary builder, WhatsApp travel CRM, travel GST invoice software',
     });
   }, []);
 
   useEffect(() => {
+    const scriptId = 'touristitinerary-jsonld';
+    const existing = document.getElementById(scriptId) as HTMLScriptElement | null;
+    if (existing) {
+      existing.text = JSON.stringify(buildLandingJsonLd());
+      return;
+    }
     const script = document.createElement('script');
     script.type = 'application/ld+json';
-    script.id = 'super-tourist-place-jsonld';
+    script.id = scriptId;
     script.text = JSON.stringify(buildLandingJsonLd());
     document.head.appendChild(script);
-    return () => {
-      document.getElementById('super-tourist-place-jsonld')?.remove();
-    };
   }, []);
 
   useEffect(() => {
@@ -239,7 +242,11 @@ export const LandingPage: React.FC = () => {
                 <div className="flex items-center justify-between gap-2 border-b border-[#E6DFD2] pb-2.5">
                   <img
                     src="/images/tourist-itinerary-logo.png"
-                    alt="Tourist Itinerary — Agency logo preview"
+                    alt="touristitinerary.vercel.app — Agency logo preview"
+                    width={112}
+                    height={28}
+                    decoding="async"
+                    fetchPriority="high"
                     className="h-7 w-auto object-contain"
                   />
                   <span className="rounded-full bg-[#E3EFEE] px-2.5 py-1 text-[11px] font-semibold text-[#0B6B6A]">
@@ -252,6 +259,10 @@ export const LandingPage: React.FC = () => {
                   <img
                     src="/images/destinations/gangtok.jpg"
                     alt="Sikkim circuit preview"
+                    width={64}
+                    height={48}
+                    decoding="async"
+                    fetchPriority="high"
                     className="h-12 w-16 shrink-0 rounded-[10px] border border-[#E6DFD2] object-cover shadow-sm"
                   />
                   <div className="min-w-0">
@@ -401,12 +412,12 @@ export const LandingPage: React.FC = () => {
           </div>
         </section>
 
-        {/* A DAY WITH SUPER TRAVEL CRM */}
+        {/* A DAY WITH TOURIST ITINERARY CRM */}
         <section className="border-y border-[#E6DFD2] bg-white px-5 py-20 sm:px-8">
           <div className="mx-auto flex max-w-[1200px] flex-col gap-8">
             <div className="flex max-w-[760px] flex-col gap-2.5">
               <h2 className="font-display text-[32px] font-bold leading-[1.1] sm:text-[40px]">
-                A day with Super Travel CRM
+                A day with Tourist Itinerary CRM
               </h2>
               <p className="text-[18px] leading-[1.55] text-[#3C5256]">
                 This is how one customer inquiry moves through the system, from the first message to
@@ -488,7 +499,7 @@ export const LandingPage: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-2 text-[12px] text-[#C9DADB]">
                   <span className="h-2 w-2 rounded-full bg-[#27C93F]" />
-                  <span>Super Travel CRM · Live Workspace Preview</span>
+                  <span>touristitinerary.vercel.app · Live Workspace Preview</span>
                 </div>
               </div>
 
@@ -1038,6 +1049,8 @@ export const LandingPage: React.FC = () => {
                     <img
                       src={circuit.image}
                       alt={circuit.alt}
+                      width={480}
+                      height={300}
                       loading="lazy"
                       decoding="async"
                       className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
@@ -1117,7 +1130,7 @@ export const LandingPage: React.FC = () => {
                 <tr className="bg-[#10282B] text-left text-white">
                   <th className="px-4 py-3.5">&nbsp;</th>
                   <th className="px-4 py-3.5">Excel + WhatsApp</th>
-                  <th className="px-4 py-3.5">Super Travel CRM</th>
+                  <th className="px-4 py-3.5">touristitinerary.vercel.app CRM</th>
                 </tr>
               </thead>
               <tbody>
@@ -1375,7 +1388,9 @@ export const LandingPage: React.FC = () => {
             <div className="flex flex-[1_1_460px] items-center gap-5">
               <img
                 src="/images/founder-tafazzul-aman.jpg"
-                alt="Tafazzul Aman — Founder of Super Travel CRM"
+                alt="Tafazzul Aman — Founder of touristitinerary.vercel.app"
+                width={96}
+                height={96}
                 loading="lazy"
                 decoding="async"
                 className="h-20 w-20 shrink-0 rounded-2xl border-2 border-white object-cover object-top shadow-sm sm:h-24 sm:w-24"
@@ -1388,7 +1403,7 @@ export const LandingPage: React.FC = () => {
                   Built by a founder who wants travel agencies to win
                 </h2>
                 <p className="text-[16px] leading-[1.55] text-[#3C5256]">
-                  Read why Super Travel CRM exists and how we keep pricing fair for every agency.
+                  Read why touristitinerary.vercel.app exists and how we keep pricing fair for every agency.
                 </p>
               </div>
             </div>

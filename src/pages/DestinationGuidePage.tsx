@@ -35,8 +35,8 @@ export const DestinationGuidePage: React.FC = () => {
           answer: `${titleName} is commonly travelled during ${metaSeason}. Seasonal weather and local mountain/park access conditions can affect specific sightseeing excursions.`,
         },
         {
-          question: `How does Super Travel Agency CRM help agencies quote ${titleName} packages?`,
-          answer: `Travel agencies enter ${titleName} hotel room tariffs, cab rates, permits, meals, and service fees inside Super Travel Agency CRM to calculate package totals automatically and download branded A4 PDFs with ${titleName} visuals in under a minute.`,
+          question: `How does touristitinerary.vercel.app help quote ${titleName} trips?`,
+          answer: `Travel agencies enter ${titleName} hotel room tariffs, cab rates, permits, meals, and service fees on touristitinerary.vercel.app to calculate package totals automatically and download branded A4 PDFs with ${titleName} visuals in under a minute.`,
         },
         {
           question: `Where are our ${titleName} client records and quotation PDFs stored?`,
@@ -50,13 +50,21 @@ export const DestinationGuidePage: React.FC = () => {
     if (!titleName) return;
 
     setPageSeoMeta({
-      title: `${titleName} (${metaState}) — Super Travel CRM`,
-      description: `${titleName} (${metaState}): ${metaOverview} Built for travel agencies using Super Travel Agency CRM to generate ${titleName} A4 PDF quotes with a 30-day free trial.`,
-      keywords: `${titleName} travel agency CRM, ${titleName} tour quotation software, ${metaState} tour operator CRM, ${titleName} itinerary PDF generator, Super Travel CRM`,
+      title: `${titleName} CRM Guide | touristitinerary.vercel.app`,
+      description: `${titleName} (${metaState}) tour package CRM on touristitinerary.vercel.app. Build itineraries, hotel & cab quotes, and A4 PDFs in minutes.`,
+      keywords: `${titleName} travel agency CRM, ${titleName} tour quotation software, ${metaState} tour operator CRM, touristitinerary.vercel.app`,
     });
 
     const existing = document.getElementById('destination-guide-jsonld');
     if (existing) existing.remove();
+
+    const origin =
+      typeof window !== 'undefined' &&
+      window.location?.origin &&
+      !window.location.origin.includes('127.0.0.1') &&
+      !window.location.origin.includes('localhost')
+        ? window.location.origin
+        : 'https://touristitinerary.vercel.app';
 
     const script = document.createElement('script');
     script.type = 'application/ld+json';
@@ -68,11 +76,22 @@ export const DestinationGuidePage: React.FC = () => {
           '@type': circuit ? 'TouristDestination' : 'TouristAttraction',
           name: titleName,
           description: metaOverview,
+          url: `${origin}/destinations/${slug || ''}`,
           containedInPlace: {
             '@type': 'AdministrativeArea',
             name: metaState,
             containedInPlace: { '@type': 'Country', name: 'India' },
           },
+        },
+        {
+          '@type': ['TravelAgency', 'LocalBusiness'],
+          name: 'touristitinerary.vercel.app',
+          alternateName: 'Tourist Itinerary',
+          url: `${origin}/`,
+          email: 'supportitinerary@gmail.com',
+          priceRange: '₹0 - ₹6,000',
+          address: { '@type': 'PostalAddress', addressCountry: 'IN' },
+          areaServed: metaState || 'India',
         },
         {
           '@type': 'FAQPage',
@@ -88,7 +107,7 @@ export const DestinationGuidePage: React.FC = () => {
     return () => {
       document.getElementById('destination-guide-jsonld')?.remove();
     };
-  }, [titleName, metaState, metaOverview, circuit]);
+  }, [titleName, metaState, metaOverview, circuit, slug]);
 
   if (!circuit && !place) {
     return <Navigate to="/" replace />;
@@ -189,6 +208,9 @@ export const DestinationGuidePage: React.FC = () => {
                   <img
                     src={metaImage}
                     alt={`${titleName} India travel guide`}
+                    width={520}
+                    height={358}
+                    fetchPriority="high"
                     className="h-full w-full object-cover"
                     decoding="async"
                   />
@@ -212,7 +234,7 @@ export const DestinationGuidePage: React.FC = () => {
             <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-12">
               <div className="flex flex-col gap-3 md:col-span-7">
                 <span className="w-fit rounded-full bg-[#E3EFEE] px-3.5 py-1 text-[13px] font-semibold text-[#0B6B6A]">
-                  How Super Travel CRM helps your desk
+                  How touristitinerary.vercel.app helps your desk
                 </span>
                 <h2 className="font-display text-[28px] font-bold leading-[1.15] text-[#10282B] sm:text-[34px]">
                   Quote {titleName} packages in 2 minutes
@@ -250,7 +272,11 @@ export const DestinationGuidePage: React.FC = () => {
                     <div className="flex items-center justify-between border-b border-[#E6DFD2] pb-2">
                       <img
                         src="/images/tourist-itinerary-logo.png"
-                        alt="Tourist Itinerary — Agency branding preview"
+                        alt="touristitinerary.vercel.app — Agency branding preview"
+                        width={96}
+                        height={24}
+                        loading="lazy"
+                        decoding="async"
                         className="h-6 w-auto object-contain"
                       />
                       <span className="text-[11px] font-semibold text-[#3C5256]">A4 PDF</span>

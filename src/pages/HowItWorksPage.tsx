@@ -139,11 +139,11 @@ export const HowItWorksPage: React.FC = () => {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
     setPageSeoMeta({
-      title: 'How it works — Super Travel CRM',
+      title: 'How It Works — touristitinerary.vercel.app CRM',
       description:
-        'Start in four simple steps. Then use the same six-step flow for every customer, from the first inquiry to the final invoice.',
+        'Set up your agency in 4 easy steps and send branded tour itineraries, quotes, WhatsApp messages, and GST invoices on touristitinerary.vercel.app.',
       keywords:
-        'how Super Travel CRM works, travel agency CRM onboarding, tour operator workflow India',
+        'how touristitinerary.vercel.app works, travel agency CRM onboarding, tour operator workflow India',
     });
   }, []);
 

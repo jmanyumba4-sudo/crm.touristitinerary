@@ -379,7 +379,7 @@ export const FeatureDetailPage: React.FC = () => {
       setPageSeoMeta({
         title: feature.pageTitle,
         description: `${feature.headline} ${feature.subheadline}`,
-        keywords: `${feature.label}, Super Travel CRM, travel agency CRM India`,
+        keywords: `${feature.label}, touristitinerary.vercel.app, travel agency CRM India`,
       });
     }
   }, [feature]);
@@ -459,7 +459,7 @@ export const FeatureDetailPage: React.FC = () => {
           </div>
           <div className="flex flex-[1_1_380px] flex-col gap-2.5 rounded-[20px] bg-[#10282B] p-8 text-white">
             <div className="text-[14px] font-semibold uppercase tracking-[0.06em] text-[#F2A33A]">
-              With Super Travel CRM
+              With touristitinerary.vercel.app
             </div>
             <h2 className="font-display text-[26px] font-bold leading-[1.2]">The fix</h2>
             <p className="text-[18px] leading-[1.6] text-[#C9DADB]">{feature.fix}</p>

@@ -76,11 +76,11 @@ export const CrmBenefitsPage: React.FC = () => {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
     setPageSeoMeta({
-      title: 'Why Travel Agencies Need CRM — Super Travel CRM',
+      title: 'CRM Benefits — touristitinerary.vercel.app India',
       description:
-        'See how Super Travel Agency CRM helps Indian tour operators stop manual Excel quoting, protect leads, keep Google Drive ownership, and send branded A4 PDF quotes.',
+        'Replace Excel sheets with touristitinerary.vercel.app CRM. Protect leads, auto-calculate hotel & cab rates, and send branded PDFs on WhatsApp.',
       keywords:
-        'why travel agencies need CRM, tour operator CRM benefits India, Super Travel CRM benefits',
+        'why travel agencies need CRM, tour operator CRM benefits India, touristitinerary.vercel.app benefits',
     });
   }, []);
 

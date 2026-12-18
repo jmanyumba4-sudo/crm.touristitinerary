@@ -58,11 +58,11 @@ export const AgencyOnboardingPage: React.FC = () => {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
     setPageSeoMeta({
-      title: 'Agency Onboarding & 30-Day Free Trial — Super Travel CRM',
+      title: '30-Day Free Trial — touristitinerary.vercel.app',
       description:
-        'Register your Indian travel agency in 4 easy steps: dual Email & Mobile OTP verification, admin approval, custom logo upload, and Google Drive linking.',
+        'Register your Indian travel agency with OTP check, custom logo upload, and Google Drive linking on touristitinerary.vercel.app. 30-day free trial.',
       keywords:
-        'travel agency onboarding India, 30 day free trial travel CRM, Super Travel CRM registration',
+        'travel agency onboarding India, 30 day free trial travel CRM, touristitinerary.vercel.app registration',
     });
   }, []);
 

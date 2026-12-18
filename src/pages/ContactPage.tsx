@@ -59,11 +59,11 @@ export const ContactPage: React.FC = () => {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
     setPageSeoMeta({
-      title: 'Contact Us & Plan Activation — Super Travel CRM',
+      title: 'Contact Support — touristitinerary.vercel.app',
       description:
-        'Contact Super Tourist Place & Super Travel Agency CRM at supportitinerary@gmail.com to activate your Monthly Plan (₹2,000/mo), Yearly Plan (₹6,000/yr), or get support.',
+        'Contact touristitinerary.vercel.app at supportitinerary@gmail.com to activate Monthly (₹2,000) or Yearly (₹6,000) plans or get travel CRM help.',
       keywords:
-        'contact Super Tourist Place, supportitinerary@gmail.com, activate Super Travel Agency CRM plan, travel CRM India support',
+        'contact touristitinerary.vercel.app, supportitinerary@gmail.com, activate travel CRM plan, travel CRM India support',
     });
   }, []);
 
