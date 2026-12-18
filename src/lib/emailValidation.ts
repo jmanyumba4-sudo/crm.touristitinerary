@@ -13,6 +13,7 @@ const DISPOSABLE_EMAIL_DOMAINS = new Set([
   'binkmail.com',
   'bobmail.info',
   'burnermail.io',
+  'celebgp.com',
   'chacuo.net',
   'crazymailing.com',
   'discard.email',

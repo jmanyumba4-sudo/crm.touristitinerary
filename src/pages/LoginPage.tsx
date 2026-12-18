@@ -19,6 +19,7 @@ import {
 import { ApiError, apiRequest, warmGasBackend } from '../lib/api';
 import { getCrmBasePath, toAgencySlug } from '../lib/agencySlug';
 import { validateGenuineEmailClient } from '../lib/emailValidation';
+import { validateEmailOnlineClient } from '../lib/liveEmailCheck';
 import { validateGenuinePhoneClient } from '../lib/phoneValidation';
 import { preloadAllCrmBundles } from '../lib/preloadCrm';
 import { useAuth } from '../context/AuthContext';
@@ -117,6 +118,12 @@ export const LoginPage: React.FC = () => {
     }
     setSubmitting(true);
     try {
+      const onlineEmailErr = await validateEmailOnlineClient(email);
+      if (onlineEmailErr) {
+        setError(onlineEmailErr);
+        setSubmitting(false);
+        return;
+      }
       if (needsSetup) {
         if (phone.trim()) {
           const phoneErr = validateGenuinePhoneClient(phone, 'Mobile number');
@@ -203,6 +210,12 @@ export const LoginPage: React.FC = () => {
     }
     setSubmitting(true);
     try {
+      const onlineEmailErr = await validateEmailOnlineClient(email);
+      if (onlineEmailErr) {
+        setError(onlineEmailErr);
+        setSubmitting(false);
+        return;
+      }
       const res = await apiRequest<PendingOtpState>('/api/auth/register-company', {
         method: 'POST',
         body: JSON.stringify({
@@ -336,6 +349,12 @@ export const LoginPage: React.FC = () => {
     setError('');
     setSubmitting(true);
     try {
+      const onlineEmailErr = await validateEmailOnlineClient(targetEmail);
+      if (onlineEmailErr) {
+        setError(onlineEmailErr);
+        setSubmitting(false);
+        return;
+      }
       await apiRequest<{ success: boolean; emailSent: boolean }>('/api/auth/forgot-password', {
         method: 'POST',
         body: JSON.stringify({ email: targetEmail }),
@@ -356,6 +375,12 @@ export const LoginPage: React.FC = () => {
     setError('');
     setSubmitting(true);
     try {
+      const onlineEmailErr = await validateEmailOnlineClient(targetEmail);
+      if (onlineEmailErr) {
+        setError(onlineEmailErr);
+        setSubmitting(false);
+        return;
+      }
       await apiRequest<{ success: boolean; emailSent: boolean }>('/api/auth/forgot-password', {
         method: 'POST',
         body: JSON.stringify({ email: targetEmail }),
