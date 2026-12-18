@@ -1,4 +1,5 @@
-import { isDisposableEmail } from '../../src/lib/emailValidation';
+// Vercel Serverless Function: POST /api/auth/check-email
+// Zero-API-key real-time check blocking temporary/disposable/rotated email domains.
 
 interface IncomingReq {
   method?: string;
@@ -26,6 +27,133 @@ const TRUSTED_MAJOR_PROVIDERS = new Set([
   'rediffmail.com',
 ]);
 
+const PLUS_ALIAS_FREE_PROVIDERS = new Set([
+  'gmail.com',
+  'googlemail.com',
+  'outlook.com',
+  'hotmail.com',
+  'live.com',
+  'yahoo.com',
+  'yahoo.co.in',
+  'icloud.com',
+  'proton.me',
+  'protonmail.com',
+]);
+
+const STATIC_DISPOSABLE_DOMAINS = new Set([
+  '10minutemail.com',
+  '10minutemail.net',
+  '10minutemail.org',
+  '10minmail.com',
+  '1secmail.com',
+  '1secmail.net',
+  '1secmail.org',
+  '20minutemail.com',
+  '33mail.com',
+  'addy.io',
+  'anonaddy.com',
+  'burnermail.io',
+  'celebgp.com',
+  'crazymailing.com',
+  'discard.email',
+  'discardmail.com',
+  'disposablemail.com',
+  'dispostable.com',
+  'dropmail.me',
+  'duck.com',
+  'emailfake.com',
+  'emailondeck.com',
+  'example.com',
+  'example.net',
+  'example.org',
+  'fakeinbox.com',
+  'fakemailgenerator.com',
+  'fakermail.com',
+  'generator.email',
+  'getnada.com',
+  'grr.la',
+  'guerrillamail.com',
+  'guerrillamail.net',
+  'guerrillamail.org',
+  'harakirimail.com',
+  'inboxes.com',
+  'inboxkitten.com',
+  'invalid.com',
+  'linshiyou.com',
+  'mail-temp.com',
+  'mail.gw',
+  'mail.tm',
+  'mail7.io',
+  'mailcatch.com',
+  'maildrop.cc',
+  'mailgen.club',
+  'mailinator.com',
+  'mailnesia.com',
+  'mailpoof.com',
+  'mailsac.com',
+  'minuteinbox.com',
+  'moakt.com',
+  'mohmal.com',
+  'mozmail.com',
+  'mytemp.email',
+  'nada.email',
+  'privaterelay.appleid.com',
+  'relay.firefox.com',
+  'sharklasers.com',
+  'simplelogin.co',
+  'simplelogin.com',
+  'slmail.me',
+  'smailpro.com',
+  'snapmail.cc',
+  'spam4.me',
+  'temp-mail.io',
+  'temp-mail.org',
+  'temp-mail.ru',
+  'temp-mailbox.com',
+  'tempail.com',
+  'tempemail.co',
+  'tempemail.net',
+  'tempinbox.com',
+  'tempmail.com',
+  'tempmail.dev',
+  'tempmail.net',
+  'tempmail.org',
+  'tempmail.plus',
+  'tempmailo.com',
+  'tempmails.net',
+  'tempr.email',
+  'test.com',
+  'throwawaymail.com',
+  'tmail.ws',
+  'tmailor.com',
+  'tmpmail.net',
+  'tmpmail.org',
+  'trash-mail.com',
+  'trashmail.com',
+  'trashmail.me',
+  'trashmail.net',
+  'wegwerfmail.de',
+  'yopmail.com',
+  'yopmail.fr',
+  'yopmail.net',
+]);
+
+function isLocalDisposable(email: string): boolean {
+  const atIdx = email.lastIndexOf('@');
+  if (atIdx === -1) return true;
+  const localPart = email.slice(0, atIdx);
+  const domain = email.slice(atIdx + 1);
+  if (!localPart || !domain || domain.includes('..') || !domain.includes('.')) return true;
+  if (/^\[?(\d{1,3}\.){3}\d{1,3}\]?$/.test(domain)) return true;
+  const tld = domain.split('.').pop() || '';
+  if (/^(test|local|invalid|localhost|onion|internal|example)$/.test(tld) || tld.length < 2) return true;
+  if (localPart.includes('+') && PLUS_ALIAS_FREE_PROVIDERS.has(domain)) return true;
+  if (STATIC_DISPOSABLE_DOMAINS.has(domain)) return true;
+  return /(tempmail|temp-mail|10min|20min|1secmail|throwaway|disposable|guerrilla|trashmail|fakeinbox|fakemail|fakermail|emailfake|yopmail|mailinator|burnermail|tempinbox|minuteinbox|spambox|spam4|getnada|maildrop|mohmal|mailpoof|dropmail|tmail)/i.test(
+    domain
+  );
+}
+
 async function fetchJsonWithTimeout(url: string, timeoutMs = 2500): Promise<Record<string, unknown> | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -48,17 +176,26 @@ export default async function handler(req: IncomingReq, res: OutgoingRes) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+  let rawBody: unknown = req.body;
+  if (typeof rawBody === 'string') {
+    try {
+      rawBody = JSON.parse(rawBody);
+    } catch {
+      rawBody = {};
+    }
+  }
+  const body = (rawBody && typeof rawBody === 'object' ? rawBody : {}) as Record<string, unknown>;
   const email = String(body.email ?? '').trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
     return res.status(400).json({ valid: false, error: 'Please enter a valid email address.' });
   }
 
-  if (isDisposableEmail(email)) {
+  if (isLocalDisposable(email)) {
     return res.status(200).json({
       valid: false,
       disposable: true,
-      error: 'Temporary, disposable, or +alias email addresses are not allowed. Please use your original Gmail or official business email.',
+      error:
+        'Temporary, disposable, or +alias email addresses are not allowed. Please use your original Gmail or official business email.',
     });
   }
 
