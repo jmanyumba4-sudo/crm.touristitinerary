@@ -28,6 +28,7 @@ import type { GstInvoice, Quotation, WhatsAppIntegrationConfig } from '../types'
 export const GstInvoicesPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const initialQuoteId = searchParams.get('quotationId') || '';
+  const openNewForm = searchParams.get('new') === '1';
 
   const { user } = useAuth();
   const { branding } = useBranding();
@@ -40,7 +41,13 @@ export const GstInvoicesPage: React.FC = () => {
   const [quotations, setQuotations] = useState<Quotation[]>([]);
   const [waConfig, setWaConfig] = useState<WhatsAppIntegrationConfig | null>(null);
   const [loading, setLoading] = useState(true);
-  const [showForm, setShowForm] = useState(Boolean(initialQuoteId));
+  const [showForm, setShowForm] = useState(Boolean(initialQuoteId || openNewForm));
+
+  useEffect(() => {
+    if (openNewForm || initialQuoteId) {
+      setShowForm(true);
+    }
+  }, [openNewForm, initialQuoteId]);
 
   const [selectedQuoteId, setSelectedQuoteId] = useState(initialQuoteId);
   const [invoiceDate, setInvoiceDate] = useState(today);

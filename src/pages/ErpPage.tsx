@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import writeXlsxFile from 'write-excel-file';
 import {
   ArrowDownLeft,
@@ -75,9 +75,25 @@ export const ErpPage: React.FC = () => {
   const { user } = useAuth();
   const { showToast } = useToast();
   const { crmPath } = useCrmPath();
+  const [searchParams, setSearchParams] = useSearchParams();
   const today = new Date().toISOString().slice(0, 10);
 
-  const [activeTab, setActiveTab] = useState<ErpTab>('overview');
+  const tabFromUrl = searchParams.get('tab');
+  const resolvedTabFromUrl: ErpTab =
+    tabFromUrl === 'receivables' || tabFromUrl === 'payables' || tabFromUrl === 'expenses'
+      ? tabFromUrl
+      : 'overview';
+
+  const [activeTab, setActiveTabState] = useState<ErpTab>(resolvedTabFromUrl);
+
+  useEffect(() => {
+    setActiveTabState(resolvedTabFromUrl);
+  }, [resolvedTabFromUrl]);
+
+  const setActiveTab = (tab: ErpTab) => {
+    setActiveTabState(tab);
+    setSearchParams(tab === 'overview' ? {} : { tab }, { replace: true });
+  };
   const [bookings, setBookings] = useState<ErpBookingLedger[]>([]);
   const [payables, setPayables] = useState<ErpVendorPayable[]>([]);
   const [expenses, setExpenses] = useState<ErpExpense[]>([]);
